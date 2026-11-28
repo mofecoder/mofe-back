@@ -1,6 +1,6 @@
 # MOFE Backend
 
-競技プログラミングプラットフォーム MOFE のバックエンド API。Rails 8.1 (API-only モード)、Ruby 4.0.6、MySQL 8.0 で構築している。
+競技プログラミングプラットフォーム MOFE のバックエンド API。Rails 8.1 (API-only モード)、Ruby 4.0.10、MySQL 8.0 で構築している。
 
 ## 開発環境
 
@@ -22,7 +22,7 @@ docker compose down          # コンテナを停止して削除
 
 | サービス | イメージ    | ポート |
 |----------|-------------|--------|
-| app      | Ruby 4.0.6  | 3000   |
+| app      | Ruby 4.0.10 | 3000   |
 | db       | MySQL 8.0   | 3306   |
 | seaweedfs | SeaweedFS (S3 互換、画像アップロード用) | 8333 |
 | storage-init | aws-cli (バケットと CORS の初期化、起動時に一度だけ実行) | - |
