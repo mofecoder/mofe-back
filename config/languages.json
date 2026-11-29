@@ -8,7 +8,10 @@
     "aliases": [
       {
         "lang": "cpp23_gcc:12.2.0",
-        "name": "C++23 (g++ 12.2.0)"
+        "name": "C++23 (g++ 12.2.0)",
+        "compile_command": "g++-12 ./Main.cpp -O2 -lm -std=gnu++2b -I/opt/ac-library -I/opt/testlib -o Main.out -DONLINE_JUDGE -Wall -Wextra",
+        "run_command": "./Main.out",
+        "libraries": "<a href=\"https://github.com/atcoder/ac-library/releases/tag/v1.5.1\" target=\"_blank\">AtCoder Library v1.5.1</a>"
       }
     ],
     "compile_command": "/opt/gcc/bin/g++ Main.cpp -O2 -lm -std=gnu++23 -I/opt/ac-library -I/opt/testlib -DONLINE_JUDGE -Wall -Wextra -o Main",
@@ -23,7 +26,10 @@
     "aliases": [
       {
         "lang": "cpp20_gcc:12.2.0",
-        "name": "C++20 (g++ 12.2.0)"
+        "name": "C++20 (g++ 12.2.0)",
+        "compile_command": "g++-12 ./Main.cpp -O2 -lm -std=gnu++20 -I/opt/ac-library -I/opt/testlib -o Main.out -DONLINE_JUDGE -Wall -Wextra",
+        "run_command": "./Main.out",
+        "libraries": "<a href=\"https://github.com/atcoder/ac-library/releases/tag/v1.5.1\" target=\"_blank\">AtCoder Library v1.5.1</a>"
       }
     ],
     "compile_command": "/opt/gcc/bin/g++ Main.cpp -O2 -lm -std=gnu++20 -I/opt/ac-library -I/opt/testlib -DONLINE_JUDGE -Wall -Wextra -o Main",
@@ -38,7 +44,10 @@
     "aliases": [
       {
         "lang": "c17_gcc:12.2.0",
-        "name": "C17 (gcc 12.2.0)"
+        "name": "C17 (gcc 12.2.0)",
+        "compile_command": "gcc-12 ./Main.c -O2 -lm -std=gnu17 -o Main.out -DONLINE_JUDGE -Wall -Wextra",
+        "run_command": "./Main.out",
+        "libraries": ""
       }
     ],
     "compile_command": "/opt/gcc/bin/gcc Main.c -O2 -lm -std=gnu17 -DONLINE_JUDGE -Wall -Wextra -o Main",
@@ -53,7 +62,10 @@
     "aliases": [
       {
         "lang": "fortran:12.2.0",
-        "name": "Fortran (gfortran 12.2.0)"
+        "name": "Fortran (gfortran 12.2.0)",
+        "compile_command": "gfortran -O2 Main.f90 -o Main.out",
+        "run_command": "./Main.out",
+        "libraries": ""
       }
     ],
     "compile_command": "/opt/gcc/bin/gfortran -O2 Main.f90 -o Main",
@@ -68,7 +80,10 @@
     "aliases": [
       {
         "lang": "python:3.12.4",
-        "name": "Python (CPython 3.12.4)"
+        "name": "Python (CPython 3.12.4)",
+        "compile_command": "python3.12 -m py_compile ./Main.py",
+        "run_command": "python3.12 ./Main.py",
+        "libraries": "ac-library-python, numpy, scipy, networkx, sympy, sortedcontainers, bitarray"
       }
     ],
     "compile_command": null,
@@ -83,7 +98,10 @@
     "aliases": [
       {
         "lang": "pypy310:7.3.16",
-        "name": "PyPy3 (3.10-7.3.16)"
+        "name": "PyPy3 (3.10-7.3.16)",
+        "compile_command": "pypy3 -m py_compile ./Main.py",
+        "run_command": "pypy3 ./Main.py",
+        "libraries": "ac-library-python, numpy, networkx, sympy, sortedcontainers, bitarray"
       }
     ],
     "compile_command": null,
@@ -98,7 +116,10 @@
     "aliases": [
       {
         "lang": "java:17.0.11",
-        "name": "Java (OpenJDK 17.0.11)"
+        "name": "Java (OpenJDK 17.0.11)",
+        "compile_command": "javac ./Main.java",
+        "run_command": "java Main",
+        "libraries": ""
       }
     ],
     "compile_command": "javac -J-XX:+UseSerialGC Main.java && jar cfe Main.jar Main *.class",
@@ -113,7 +134,10 @@
     "aliases": [
       {
         "lang": "kotlin:2.0.0",
-        "name": "Kotlin (2.0.0, JRE 17.0.11)"
+        "name": "Kotlin (2.0.0, JRE 17.0.11)",
+        "compile_command": "kotlinc ./Main.kt -include-runtime -d Main.jar",
+        "run_command": "kotlin Main.jar",
+        "libraries": ""
       }
     ],
     "compile_command": "/opt/kotlin/bin/kotlinc Main.kt -include-runtime -d Main.jar",
@@ -128,7 +152,10 @@
     "aliases": [
       {
         "lang": "go:1.22.5",
-        "name": "Go (1.22.5)"
+        "name": "Go (1.22.5)",
+        "compile_command": "go build -o Main.out ./Main.go",
+        "run_command": "./Main.out",
+        "libraries": ""
       }
     ],
     "compile_command": "/opt/go/bin/go build -o Main Main.go",
@@ -143,7 +170,10 @@
     "aliases": [
       {
         "lang": "cs_dotnet:8.0",
-        "name": "C# (.NET 8.0.302)"
+        "name": "C# (.NET 8.0.302)",
+        "compile_command": "dotnet publish -o . -c Release -v q --nologo 1>&2",
+        "run_command": "./Main",
+        "libraries": "ac-library-csharp@3.0.0-pre8"
       }
     ],
     "compile_command": "/opt/dotnet/dotnet publish -c Release -o . --no-restore -v q --nologo -p:UseSharedCompilation=false -nodeReuse:false",
@@ -158,7 +188,10 @@
     "aliases": [
       {
         "lang": "rust:1.79.0",
-        "name": "Rust (1.79.0)"
+        "name": "Rust (1.79.0)",
+        "compile_command": "mv Main.rs src/main.rs && cargo build --release --quiet --offline",
+        "run_command": "./target/release/Rust",
+        "libraries": "<a href=\"https://raw.githubusercontent.com/cafecoder-dev/language-update/24.07/Rust/Cargo.toml\" target=\"_blank\">Cargo.toml</a> を参照"
       }
     ],
     "compile_command": "/opt/rust/bin/rustc @/opt/rust-deps/args -C linker=/opt/gcc/bin/gcc Main.rs -o Main",
@@ -173,7 +206,10 @@
     "aliases": [
       {
         "lang": "ruby:3.3.2",
-        "name": "Ruby (3.3.2)"
+        "name": "Ruby (3.3.2)",
+        "compile_command": "ruby -w -c ./Main.rb",
+        "run_command": "ruby ./Main.rb",
+        "libraries": "rbtree, ac-library-rb, sorted_set"
       }
     ],
     "compile_command": null,
@@ -188,7 +224,10 @@
     "aliases": [
       {
         "lang": "nim:2.0.8",
-        "name": "Nim (2.0.8)"
+        "name": "Nim (2.0.8)",
+        "compile_command": "nim cpp -d:release --opt:speed --multimethods:on -o:Main.out Main.nim",
+        "run_command": "./Main.out",
+        "libraries": "Nim-ACL"
       }
     ],
     "compile_command": "/opt/nim/bin/nim cpp -d:release --opt:speed --multimethods:on --hints:off --path:/opt/nim-acl/src --nimcache:/tmp/nimcache -o:Main Main.nim",
@@ -203,7 +242,10 @@
     "aliases": [
       {
         "lang": "crystal:1.12.2",
-        "name": "Crystal (1.12.2)"
+        "name": "Crystal (1.12.2)",
+        "compile_command": "crystal build --release --no-debug --no-color -o Main.out ./Main.cr",
+        "run_command": "./Main.out",
+        "libraries": ""
       }
     ],
     "compile_command": "/opt/crystal/bin/crystal build --release --no-debug --no-color -o Main Main.cr",
@@ -218,7 +260,10 @@
     "aliases": [
       {
         "lang": "perl:5.36.0",
-        "name": "Perl (5.36.0)"
+        "name": "Perl (5.36.0)",
+        "compile_command": "perl -W -c ./Main.pl",
+        "run_command": "perl -X ./Main.pl",
+        "libraries": ""
       }
     ],
     "compile_command": null,
@@ -233,7 +278,10 @@
     "aliases": [
       {
         "lang": "raku:2022.12",
-        "name": "Raku (2022.12)"
+        "name": "Raku (2022.12)",
+        "compile_command": "perl6 -c ./Main.p6",
+        "run_command": "perl6 ./Main.p6",
+        "libraries": ""
       }
     ],
     "compile_command": null,
@@ -248,7 +296,10 @@
     "aliases": [
       {
         "lang": "bash:5.2.15",
-        "name": "Bash (5.2.15)"
+        "name": "Bash (5.2.15)",
+        "compile_command": "bash -n ./Main.sh",
+        "run_command": "bash ./Main.sh",
+        "libraries": ""
       }
     ],
     "compile_command": null,
@@ -263,7 +314,10 @@
     "aliases": [
       {
         "lang": "text_cat:9.1",
-        "name": "Text (cat 9.1)"
+        "name": "Text (cat 9.1)",
+        "compile_command": null,
+        "run_command": "cat Main.txt",
+        "libraries": ""
       }
     ],
     "compile_command": null,
@@ -278,7 +332,10 @@
     "aliases": [
       {
         "lang": "dc:1.4.1",
-        "name": "dc (1.4.1)"
+        "name": "dc (1.4.1)",
+        "compile_command": null,
+        "run_command": "dc Main.dc",
+        "libraries": ""
       }
     ],
     "compile_command": null,

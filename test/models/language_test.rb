@@ -3,6 +3,9 @@
 require 'test_helper'
 
 class LanguageTest < ActiveSupport::TestCase
+  ACL_LINK = '<a href="https://github.com/atcoder/ac-library/releases/tag/v1.5.1" target="_blank">' \
+             'AtCoder Library v1.5.1</a>'
+
   def build(mode)
     Language.build(Rails.application.config.x.languages, mode)
   end
@@ -47,9 +50,14 @@ class LanguageTest < ActiveSupport::TestCase
     cpp = all.find { |l| l['key'] == 'cpp23_gcc:12.2.0' }
     assert_equal({
       'key' => 'cpp23_gcc:12.2.0', 'name' => 'C++23 (g++ 12.2.0)', 'mime' => 'text/x-c++src',
-      'active' => true, 'legacy' => true, 'libraries' => '', 'aliases' => [],
-      'compile_command' => nil, 'run_command' => nil,
+      'active' => true, 'legacy' => true, 'libraries' => ACL_LINK, 'aliases' => [],
+      'compile_command' => 'g++-12 ./Main.cpp -O2 -lm -std=gnu++2b -I/opt/ac-library -I/opt/testlib -o Main.out -DONLINE_JUDGE -Wall -Wextra',
+      'run_command' => './Main.out',
     }, cpp)
+
+    # 旧ジャッジの Text はコンパイルしない
+    text = all.find { |l| l['key'] == 'text_cat:9.1' }
+    assert_equal [nil, 'cat Main.txt', ''], text.values_at('compile_command', 'run_command', 'libraries')
 
     # 新しい言語は提出できないが、名前は引ける
     current = all.find { |l| l['key'] == 'cpp23' }

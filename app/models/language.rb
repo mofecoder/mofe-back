@@ -1,8 +1,9 @@
 # frozen_string_literal: true
 
 # 提出できる言語（config/languages.json。config/initializers/languages.rb で読み込む）。
-# 各要素は key、name、mime、active、legacy、libraries、aliases（{ lang, name } の配列）、
-# compile_command、run_command を持つ Hash。
+# 各要素は key、name、mime、active、legacy、libraries、aliases（{ lang, name, compile_command,
+# run_command, libraries } の配列）、compile_command、run_command を持つ Hash。alias の
+# compile_command、run_command、libraries は旧ジャッジのもので、旧ジャッジの項目に出す。
 #
 # 新旧のジャッジを並べて動かすあいだ（S8b）は、MOFE_JUDGE_LANGUAGES で出す言語を選ぶ。
 # どちらのジャッジが判定するかは submissions.lang で決まる（旧ジャッジは active な言語の
@@ -51,8 +52,8 @@ class Language
         l['aliases'].map do |a|
           {
             'key' => a['lang'], 'name' => prefix + a['name'], 'mime' => l['mime'],
-            'active' => true, 'legacy' => true, 'libraries' => '', 'aliases' => [],
-            'compile_command' => nil, 'run_command' => nil,
+            'active' => true, 'legacy' => true, 'libraries' => a['libraries'].to_s, 'aliases' => [],
+            'compile_command' => a['compile_command'], 'run_command' => a['run_command'],
           }.freeze
         end
       end
