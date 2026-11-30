@@ -58,6 +58,34 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_120000) do
     t.index ["user_id"], name: "index_clarifications_on_user_id"
   end
 
+  create_table "code_tests", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
+    t.bigint "contest_id"
+    t.bigint "user_id", null: false
+    t.string "path", null: false
+    t.string "status", limit: 16, null: false
+    t.string "lang", null: false
+    t.text "standard_in", size: :medium
+    t.text "standard_out", size: :medium
+    t.text "standard_error", size: :medium
+    t.bigint "stdout_size"
+    t.bigint "stderr_size"
+    t.text "compile_error"
+    t.integer "exit_code"
+    t.integer "execution_time"
+    t.integer "execution_memory"
+    t.string "judge_token", limit: 26
+    t.string "judge_worker", limit: 64
+    t.datetime "lease_until"
+    t.integer "judge_attempts", limit: 1, default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["contest_id"], name: "index_code_tests_on_contest_id"
+    t.index ["judge_token"], name: "index_code_tests_on_judge_token", unique: true
+    t.index ["lease_until"], name: "index_code_tests_on_lease_until"
+    t.index ["status", "created_at"], name: "index_code_tests_on_status_and_created_at"
+    t.index ["user_id"], name: "index_code_tests_on_user_id"
+  end
+
   create_table "contest_admins", charset: "utf8mb3", force: :cascade do |t|
     t.bigint "contest_id", null: false
     t.bigint "user_id", null: false
