@@ -45,7 +45,10 @@ class V4::CodeTestsController < V4::ApplicationController
     return render_404 if contest.nil?
 
     code_test = policy_scope(CodeTest).where(contest: contest).order(id: :desc).first
-    render json: { code_test: code_test && CodeTestBlueprint.render_as_hash(code_test) }
+    return render json: { code_test: nil } if code_test.nil?
+
+    # 画面に戻せるよう、ソースもバケットから読んで返す（1 秒おきに呼ばれる show では読まない）
+    render json: { code_test: CodeTestBlueprint.render_as_hash(code_test).merge(source: read_source(code_test)) }
   end
 
   def show
@@ -59,5 +62,15 @@ class V4::CodeTestsController < V4::ApplicationController
 
     authorize code_test
     render json: CodeTestBlueprint.render(code_test)
+  end
+
+  private
+
+  # 読めなくても結果は返せるので、失敗したら nil にする
+  def read_source(code_test)
+    Utils::GoogleCloudStorageClient.get_source(code_test.path).read.force_encoding('UTF-8')
+  rescue StandardError => e
+    Rails.logger.warn("コードテストのソースを読めませんでした (id=#{code_test.id}): #{e.class}: #{e.message}")
+    nil
   end
 end

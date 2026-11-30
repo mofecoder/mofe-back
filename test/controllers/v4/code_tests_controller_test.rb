@@ -184,6 +184,11 @@ class V4::CodeTestsControllerTest < ActionDispatch::IntegrationTest
     get latest_v4_code_tests_url, params: { contest_slug: contest_slug }
   end
 
+  # path ごとのソースを返す get_source に差し替える
+  def with_sources(sources, &)
+    stub_gcs(:get_source, ->(path) { StringIO.new(sources.fetch(path).b) }, &)
+  end
+
   def new_code_test(user:, contest: @contest, status: 'WJ')
     CodeTest.create!(user: user, contest: contest, lang: 'cpp23', path: CodeTest.make_path, status: status)
   end
@@ -201,7 +206,7 @@ class V4::CodeTestsControllerTest < ActionDispatch::IntegrationTest
 
   test "latest returns null when there is no code test" do
     sign_in_as @writer
-    get_latest
+    stub_gcs(:get_source, ->(*) { flunk 'ソースを読んではいけない' }) { get_latest }
     assert_response :success
     assert_equal({ 'code_test' => nil }, json)
   end
@@ -213,18 +218,28 @@ class V4::CodeTestsControllerTest < ActionDispatch::IntegrationTest
     new_code_test(user: @member, contest: contests(:ended_contest))
 
     sign_in_as @member
-    get_latest
+    with_sources(newest.path => "print('あ')\n") { get_latest }
     assert_response :success
     assert_equal newest.id, json.dig('code_test', 'id')
     assert_equal 'WJ', json.dig('code_test', 'status')
+    assert_equal "print('あ')\n", json.dig('code_test', 'source')
     assert_not json['code_test'].key?('path')
   end
 
   test "latest does not return a code test of another user" do
     new_code_test(user: @writer)
     sign_in_as @member
-    get_latest
+    with_sources(@code_test.path => 'int main(){}') { get_latest }
     assert_response :success
     assert_equal @code_test.id, json.dig('code_test', 'id')
+  end
+
+  test "latest returns null source when the source cannot be read" do
+    sign_in_as @member
+    stub_gcs(:get_source, ->(*) { raise 'not found' }) { get_latest }
+    assert_response :success
+    assert_equal @code_test.id, json.dig('code_test', 'id')
+    assert json['code_test'].key?('source')
+    assert_nil json.dig('code_test', 'source')
   end
 end
