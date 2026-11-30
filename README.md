@@ -66,3 +66,9 @@ $ docker compose up
 ```shell script
 $ docker compose exec app bin/rails uploads:cleanup
 ```
+
+7 日より古いコードテストを、source バケットのソースとあわせて削除する。本番では 1 日 1 回 cron で流す。
+
+```shell script
+$ docker compose exec app bin/rails code_tests:cleanup
+```

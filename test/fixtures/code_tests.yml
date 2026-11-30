@@ -1,0 +1,17 @@
+# frozen_string_literal: true
+
+member_code_test:
+  id: 1
+  contest_id: 1
+  user_id: 3
+  path: code_test_sources/member
+  status: OK
+  lang: cpp23
+  standard_in: "1 2\n"
+  standard_out: "3\n"
+  standard_error: ""
+  stdout_size: 2
+  stderr_size: 0
+  exit_code: 0
+  execution_time: 1
+  execution_memory: 1024

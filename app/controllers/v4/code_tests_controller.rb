@@ -1,0 +1,52 @@
+# frozen_string_literal: true
+
+# コードテスト。ソースを source バケットに置き、WJ の行を作る。実行は judge の worker が行う
+class V4::CodeTestsController < V4::ApplicationController
+  before_action :authenticate_user!
+
+  # body: { code_test: { contest_slug, lang, source, stdin } }
+  def create
+    permitted = params.fetch(:code_test, {}).permit(:contest_slug, :lang, :source, :stdin)
+    contest = Contest.find_by(slug: permitted[:contest_slug].to_s)
+    authorize CodeTest
+    return render_404 if contest.nil?
+
+    unless Language.code_testable?(permitted[:lang])
+      render_api_error('この言語ではコードテストできません。', status: :unprocessable_content)
+      return
+    end
+
+    code_test = current_user.code_tests.new(
+      contest: contest, lang: permitted[:lang], standard_in: permitted[:stdin].to_s,
+      path: CodeTest.make_path, status: 'WJ'
+    )
+    return render_validation_error(code_test) unless code_test.valid?
+
+    # 同じユーザーの同時リクエストで 2 つ走らないよう、ユーザーの行をロックして確認から保存までを直列にする
+    created = current_user.with_lock do
+      next false if CodeTest.where(user: current_user).pending.exists?
+
+      Utils::GoogleCloudStorageClient.upload_source(code_test.path, permitted[:source].to_s)
+      code_test.save!
+    end
+
+    if created
+      render json: CodeTestBlueprint.render(code_test), status: :created
+    else
+      render_api_error('実行中のコードテストがあります。', status: :conflict)
+    end
+  end
+
+  def show
+    code_test = policy_scope(CodeTest).find_by(id: params[:id])
+    # 他人のものは無いものとして 404 にする
+    if code_test.nil?
+      skip_authorization
+      render_404
+      return
+    end
+
+    authorize code_test
+    render json: CodeTestBlueprint.render(code_test)
+  end
+end

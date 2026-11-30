@@ -74,6 +74,12 @@ class Language
       all.any? { |l| l['active'] && l['key'] == lang }
     end
 
+    # コードテストで使える言語か。新しいジャッジだけが実行するので、active かつ legacy でない
+    # 項目の key だけ（old では 0 件）
+    def code_testable?(lang)
+      all.any? { |l| l['active'] && !l['legacy'] && l['key'] == lang }
+    end
+
     # 旧ジャッジが判定する言語の項目か（old と both のときだけある）
     def legacy?(lang)
       all.any? { |l| l['legacy'] && l['key'] == lang }

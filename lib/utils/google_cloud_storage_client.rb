@@ -37,6 +37,14 @@ module Utils::GoogleCloudStorageClient
     @source_bucket.create_file(StringIO.new(file_content), file_name)
   end
 
+  # ソースを消す。無いオブジェクトは無視する
+  def self.delete_source(file_name)
+    @source_bucket.file(file_name)&.delete
+    nil
+  rescue Google::Cloud::NotFoundError
+    nil
+  end
+
   # @return [String]
   def self.get_source(file_name)
     @source_bucket.file(file_name).download

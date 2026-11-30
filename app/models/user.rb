@@ -9,6 +9,7 @@ class User < ActiveRecord::Base
   has_many :clarifications
   has_many :registrations
   has_many :uploads
+  has_many :code_tests
   enum :role, { member: 'member', writer: 'writer', admin: 'admin' }
 
   def login=(login)

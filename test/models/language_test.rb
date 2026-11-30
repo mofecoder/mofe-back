@@ -135,4 +135,30 @@ class LanguageTest < ActiveSupport::TestCase
     with_judge_languages('both') { assert Language.legacy?('cpp23_gcc:12.2.0') }
     with_judge_languages('new') { assert_not Language.legacy?('cpp23_gcc:12.2.0') }
   end
+
+  test "code_testable? accepts only the key of an active item of the new judge" do
+    # old（既定）: 新しいジャッジの言語が無いので 0 件
+    assert_empty Language.all.select { |l| Language.code_testable?(l['key']) }
+    assert_not Language.code_testable?('cpp23_gcc:12.2.0')
+    assert_not Language.code_testable?('cpp23')
+
+    with_judge_languages('both') do
+      assert Language.code_testable?('cpp23')
+      assert_not Language.code_testable?('cpp23_gcc:12.2.0')
+      assert_not Language.code_testable?('python:3.11.4')
+    end
+
+    with_judge_languages('new') do
+      assert Language.code_testable?('cpp23')
+      assert_not Language.code_testable?('cpp23_gcc:12.2.0')
+    end
+
+    Language::MODES.each do |mode|
+      with_judge_languages(mode) do
+        assert_not Language.code_testable?('cpp'), mode
+        assert_not Language.code_testable?(''), mode
+        assert_not Language.code_testable?(nil), mode
+      end
+    end
+  end
 end
