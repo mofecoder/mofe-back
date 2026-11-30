@@ -85,6 +85,7 @@ Rails.application.routes.draw do
     resources :users, only: [:index, :update] do
       collection do
         post 'update_rating'
+        get 'update_rating' => 'users#rating_update_status'
       end
       member do
         patch 'update_admin' => 'users#update_admin'

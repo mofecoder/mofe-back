@@ -1,6 +1,3 @@
-require 'net/http'
-require 'json'
-
 class Api::UsersController < Api::ApplicationController
   before_action :authenticate_user!
 
@@ -42,9 +39,7 @@ class Api::UsersController < Api::ApplicationController
     rating = nil
 
     if param[:atcoder_id].present?
-      begin
-        rating = get_rating(param[:atcoder_id])
-      end
+      rating = AtcoderRatingUpdater.fetch_rating(param[:atcoder_id])
     end
 
     param[:atcoder_rating] = rating
@@ -54,14 +49,18 @@ class Api::UsersController < Api::ApplicationController
   def update_rating
     authorize [:api, User], :update_rating?
 
-    render status: :no_content
-    users = User.where.not(atcoder_id: nil)
-    Thread.new(users) do |u|
-      u.each do |user|
-        user.update!(atcoder_rating: get_rating(user.atcoder_id))
-        sleep(2)
-      end
+    unless AtcoderRatingUpdater.start!
+      render_api_error('レーティングを更新中です。', status: :conflict)
+      return
     end
+
+    render json: AtcoderRatingUpdater.status, status: :accepted
+  end
+
+  def rating_update_status
+    authorize [:api, User], :update_rating?
+
+    render json: AtcoderRatingUpdater.status
   end
 
   def generate_writer_request_code
@@ -85,14 +84,5 @@ class Api::UsersController < Api::ApplicationController
 
   def user_update_admin_param
     params.require(:user).permit(:atcoder_id, :role)
-  end
-
-  def get_rating(atcoder_id)
-    res = Net::HTTP.get(
-      URI.parse("https://atcoder.jp/users/#{atcoder_id}/history/json")
-    )
-    # @type [Array[Hash]]
-    obj = JSON.parse(res)
-    obj.present? ? obj.last['NewRating'] : 0
   end
 end

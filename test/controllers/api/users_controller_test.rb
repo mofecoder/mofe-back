@@ -9,6 +9,24 @@ class Api::UsersControllerTest < ActionDispatch::IntegrationTest
     @member = users(:member_user)
   end
 
+  def teardown
+    Rails.cache.clear
+    super
+  end
+
+  # Minitest 6 には stub が無いので、ブロックの間だけ特異メソッドで差し替える
+  def with_stub(obj, name, impl)
+    original = obj.singleton_class.instance_method(name) if obj.singleton_class.method_defined?(name, false)
+    obj.define_singleton_method(name, &impl)
+    yield
+  ensure
+    if original
+      obj.define_singleton_method(name, original)
+    else
+      obj.singleton_class.remove_method(name)
+    end
+  end
+
   # --- index ---
 
   test "index returns 401 when not authenticated" do
@@ -135,5 +153,107 @@ class Api::UsersControllerTest < ActionDispatch::IntegrationTest
     assert_response :conflict
 
     assert_equal 'existing-code', @member.reload.writer_request_code
+  end
+
+  # --- update_rating (POST: 開始 / GET: 進捗) ---
+
+  test "update_rating returns 401 when not authenticated" do
+    post update_rating_api_users_url
+    assert_response :unauthorized
+  end
+
+  test "update_rating returns 403 for a member and a writer" do
+    [@member, @writer].each do |user|
+      sign_in_as user
+      post update_rating_api_users_url
+      assert_response :forbidden
+    end
+  end
+
+  test "rating_update_status returns 401 when not authenticated" do
+    get update_rating_api_users_url
+    assert_response :unauthorized
+  end
+
+  test "rating_update_status returns 403 for a member and a writer" do
+    [@member, @writer].each do |user|
+      sign_in_as user
+      get update_rating_api_users_url
+      assert_response :forbidden
+    end
+  end
+
+  test "update_rating starts the update and rejects a second request while running" do
+    @member.update!(atcoder_id: 'member_ac')
+    sign_in_as @admin
+
+    with_stub(AtcoderRatingUpdater, :run_async, -> {}) do
+      post update_rating_api_users_url
+      assert_response :accepted
+      body = JSON.parse(response.body)
+      assert_equal true, body['running']
+      assert_equal 0, body['current']
+      assert_equal 1, body['total']
+
+      post update_rating_api_users_url
+      assert_response :conflict
+      assert_equal 'レーティングを更新中です。', JSON.parse(response.body)['error']
+    end
+  end
+
+  test "rating_update_status returns the saved progress" do
+    AtcoderRatingUpdater.write_status(running: true, current: 3, total: 10, failed: 1)
+
+    sign_in_as @admin
+    get update_rating_api_users_url
+    assert_response :success
+
+    body = JSON.parse(response.body)
+    assert_equal true, body['running']
+    assert_equal 3, body['current']
+    assert_equal 10, body['total']
+    assert_equal 1, body['failed']
+  end
+
+  test "rating_update_status returns an idle status before any run" do
+    sign_in_as @admin
+    get update_rating_api_users_url
+    assert_response :success
+
+    body = JSON.parse(response.body)
+    assert_equal false, body['running']
+    assert_equal 0, body['total']
+  end
+
+  test "AtcoderRatingUpdater#perform keeps going when one user fails" do
+    @member.update!(atcoder_id: 'member_ac')
+    @writer.update!(atcoder_id: 'writer_ac')
+
+    with_stub(AtcoderRatingUpdater, :run_async, -> {}) do
+      assert AtcoderRatingUpdater.start!
+    end
+
+    fetch = lambda do |atcoder_id|
+      raise 'boom' if atcoder_id == 'member_ac'
+
+      1234
+    end
+
+    updater = AtcoderRatingUpdater.new
+    with_stub(updater, :sleep, ->(_sec) {}) do
+      with_stub(AtcoderRatingUpdater, :fetch_rating, fetch) do
+        updater.perform
+      end
+    end
+
+    assert_equal 1234, @writer.reload.atcoder_rating
+    assert_nil @member.reload.atcoder_rating
+
+    status = AtcoderRatingUpdater.status
+    assert_equal false, status[:running]
+    assert_equal 2, status[:current]
+    assert_equal 1, status[:failed]
+    assert_not_nil status[:finished_at]
+    assert_not Rails.cache.exist?(AtcoderRatingUpdater::LOCK_KEY)
   end
 end
