@@ -177,4 +177,54 @@ class V4::CodeTestsControllerTest < ActionDispatch::IntegrationTest
     get v4_code_test_url(id: 0)
     assert_response :not_found
   end
+
+  # --- latest ---
+
+  def get_latest(contest_slug: @contest.slug)
+    get latest_v4_code_tests_url, params: { contest_slug: contest_slug }
+  end
+
+  def new_code_test(user:, contest: @contest, status: 'WJ')
+    CodeTest.create!(user: user, contest: contest, lang: 'cpp23', path: CodeTest.make_path, status: status)
+  end
+
+  test "latest returns 401 when not authenticated" do
+    get_latest
+    assert_response :unauthorized
+  end
+
+  test "latest returns 404 for an unknown contest" do
+    sign_in_as @member
+    get_latest(contest_slug: 'no-such-contest')
+    assert_response :not_found
+  end
+
+  test "latest returns null when there is no code test" do
+    sign_in_as @writer
+    get_latest
+    assert_response :success
+    assert_equal({ 'code_test' => nil }, json)
+  end
+
+  test "latest returns the own code test with the largest id in the contest" do
+    newest = new_code_test(user: @member)
+    # 他人の行と別のコンテストの行は、id が大きくても返さない
+    new_code_test(user: @writer)
+    new_code_test(user: @member, contest: contests(:ended_contest))
+
+    sign_in_as @member
+    get_latest
+    assert_response :success
+    assert_equal newest.id, json.dig('code_test', 'id')
+    assert_equal 'WJ', json.dig('code_test', 'status')
+    assert_not json['code_test'].key?('path')
+  end
+
+  test "latest does not return a code test of another user" do
+    new_code_test(user: @writer)
+    sign_in_as @member
+    get_latest
+    assert_response :success
+    assert_equal @code_test.id, json.dig('code_test', 'id')
+  end
 end

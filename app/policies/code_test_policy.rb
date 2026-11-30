@@ -11,6 +11,11 @@ class CodeTestPolicy < ApplicationPolicy
     true
   end
 
+  # ログインしていれば誰でも（本人の行だけに Scope で絞る）
+  def latest?
+    true
+  end
+
   # 本人のものだけ
   def show?
     record.is_a?(CodeTest) && record.user_id == user.id

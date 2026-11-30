@@ -96,7 +96,11 @@ Rails.application.routes.draw do
 
   namespace :v4 do
     resources :problems
-    resources :code_tests, only: %i[create show]
+    resources :code_tests, only: %i[create show] do
+      collection do
+        get :latest
+      end
+    end
     resources :uploads, only: %i[index create destroy] do
       member do
         post 'complete'

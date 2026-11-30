@@ -37,6 +37,17 @@ class V4::CodeTestsController < V4::ApplicationController
     end
   end
 
+  # 指定したコンテストでの自分の最新のコードテスト。無ければ code_test: null（200）を返す
+  # query: contest_slug
+  def latest
+    authorize CodeTest, :latest?
+    contest = Contest.find_by(slug: params[:contest_slug].to_s)
+    return render_404 if contest.nil?
+
+    code_test = policy_scope(CodeTest).where(contest: contest).order(id: :desc).first
+    render json: { code_test: code_test && CodeTestBlueprint.render_as_hash(code_test) }
+  end
+
   def show
     code_test = policy_scope(CodeTest).find_by(id: params[:id])
     # 他人のものは無いものとして 404 にする
