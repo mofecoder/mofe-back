@@ -11,6 +11,7 @@ class AtcoderRatingUpdater
   # プロセスが落ちてもロックが残り続けないよう期限を付ける
   LOCK_EXPIRES_IN = 1.hour
   INTERVAL_SECONDS = 2
+  DEVELOPMENT_FETCH_SECONDS = 1
 
   class << self
     def status
@@ -39,8 +40,14 @@ class AtcoderRatingUpdater
       end
     end
 
-    # AtCoder のコンテスト履歴から最新の rating を取る (参加していなければ 0)
+    # AtCoder のコンテスト履歴から最新の rating を取る (参加していなければ 0)。
+    # development では AtCoder に問い合わせず、待つだけで nil を返す (rating は変えない)
     def fetch_rating(atcoder_id)
+      if Rails.env.development?
+        sleep(DEVELOPMENT_FETCH_SECONDS)
+        return nil
+      end
+
       uri = URI.parse("https://atcoder.jp/users/#{URI.encode_www_form_component(atcoder_id)}/history/json")
       res = Net::HTTP.get_response(uri)
       raise "AtCoder から取得できませんでした (#{res.code})" unless res.is_a?(Net::HTTPSuccess)
@@ -73,7 +80,8 @@ class AtcoderRatingUpdater
     users.each_with_index do |user, i|
       sleep(INTERVAL_SECONDS) if i.positive?
       begin
-        user.update!(atcoder_rating: self.class.fetch_rating(user.atcoder_id))
+        rating = self.class.fetch_rating(user.atcoder_id)
+        user.update!(atcoder_rating: rating) unless rating.nil?
       rescue StandardError => e
         failed += 1
         Rails.logger.warn("[AtcoderRatingUpdater] user=#{user.id} atcoder_id=#{user.atcoder_id}: #{e.class}: #{e.message}")
