@@ -156,6 +156,30 @@ class Api::ProblemsControllerTest < ActionDispatch::IntegrationTest
     assert_equal 'Renamed', @writer_problem.reload.name
   end
 
+  test "update sets tle_knockout to true, false or back to the default" do
+    sign_in_as @writer
+    [true, false, nil].each do |value|
+      patch api_problem_url(id: @writer_problem.id), params: { problem: { tle_knockout: value } }, as: :json
+      assert_response :success
+      [@writer_problem.reload.tle_knockout, JSON.parse(response.body)['tle_knockout']].each do |actual|
+        value.nil? ? assert_nil(actual) : assert_equal(value, actual)
+      end
+    end
+  end
+
+  test "show returns tle_knockout and whether it is enabled" do
+    sign_in_as @writer
+    get api_problem_url(id: @writer_problem.id)
+    body = JSON.parse(response.body)
+    assert_nil body['tle_knockout']
+    assert_equal true, body['tle_knockout_enabled']
+    assert_not body.key?('tle_knockout_default')
+
+    @writer_problem.testcase_sets.create!(name: 'partial', points: 50, is_sample: false, aggregate_type: :max)
+    get api_problem_url(id: @writer_problem.id)
+    assert_equal false, JSON.parse(response.body)['tle_knockout_enabled']
+  end
+
   test "update returns 422 for invalid attributes" do
     sign_in_as @writer
     patch api_problem_url(id: @writer_problem.id), params: { problem: { submission_limit_1: -1 } }

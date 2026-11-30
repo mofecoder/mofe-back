@@ -64,6 +64,15 @@ class Problem < ApplicationRecord
     slug
   end
 
+  # TLE ノックアウトが使えるか。NULL（既定）なら、すべてのテストケースセットが all のとき使える
+  # （worker の knockout::enabled と同じ判定）。削除済みのセットは default scope で除外される。
+  # testcase_sets を preload 済みならそれを使う。
+  def tle_knockout_enabled?
+    return tle_knockout unless tle_knockout.nil?
+
+    testcase_sets.all?(&:aggregate_type_all?)
+  end
+
   private
 
   def add_default_testcase_sets

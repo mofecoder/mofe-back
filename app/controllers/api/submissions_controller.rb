@@ -87,23 +87,36 @@ class Api::SubmissionsController < Api::ApplicationController
 
     in_contest = contest.end_at.future? && !is_admin_or_writer
     r_count = submission.testcase_results.count
-    t_count = submission.problem.testcases
-                  .where('created_at < ?', submission.updated_at)
-                  .count
+    testcases_at_submit = submission.problem.testcases
+                            .where('created_at < ?', submission.updated_at)
+    t_count = testcases_at_submit.count
 
     testcase_results_map = submission.testcase_results.map { |x| [x.testcase_id, x] }.to_h
 
+    # TLE ノックアウトで終えた提出は結果の件数が足りなくても結果を見せ、飛ばしたケースを SKIP として数える
+    knockout_finished = submission.tle_knockout_finished?
+    hide_results = r_count < t_count && !knockout_finished
+    skipped = if knockout_finished
+                testcases_at_submit.where.not(id: testcase_results_map.keys).order(:name).to_a
+              else
+                []
+              end
+    skipped_ids = skipped.to_set(&:id)
+
     testcase_sets = submission.problem.testcase_sets.eager_load(:testcases).order('testcases.name')
     # @type [TestcaseSet] testcase_set
-    testcase_set_results = r_count < t_count ? nil : testcase_sets.map do |testcase_set|
-      testcase_set_map(in_contest, testcase_results_map, testcase_set)
+    testcase_set_results = hide_results ? nil : testcase_sets.map do |testcase_set|
+      testcase_set_map(in_contest, testcase_results_map, testcase_set, skipped_ids)
     end
 
     render json: submission,
            admin: is_admin_or_writer,
            serializer: SubmissionDetailSerializer,
            in_contest: in_contest,
-           hide_results: r_count < t_count,
+           hide_results: hide_results,
+           tle_knockout_finished: knockout_finished,
+           # コンテスト中の参加者にはテストケース名を見せない（件数はセットの results['SKIP'] に出る）
+           skipped_testcases: in_contest ? [] : skipped.map(&:name),
            samples: in_contest ? Set.new(samples) : nil,
            result_count: r_count,
            testcase_count: t_count,
@@ -185,6 +198,13 @@ class Api::SubmissionsController < Api::ApplicationController
       return
     end
 
+    # TLE ノックアウトは新しいジャッジ（worker）だけが対応している
+    tle_knockout = ActiveModel::Type::Boolean.new.cast(params[:tle_knockout]) || false
+    if tle_knockout && Language.legacy?(params[:lang])
+      render_api_error('旧ジャッジの言語では TLE ノックアウトを使えません。', status: :unprocessable_content)
+      return
+    end
+
     limit = check_submit_limit(problem)
 
     if limit.present?
@@ -193,7 +213,7 @@ class Api::SubmissionsController < Api::ApplicationController
       render_api_error("提出制限により、#{limit} 秒後までは提出できません。", status: :too_early)
       return
     end
-    _submit(problem, request.body.read, debug: debug)
+    _submit(problem, request.body.read, debug: debug, tle_knockout: tle_knockout)
   end
 
   def toggle_published
@@ -224,7 +244,8 @@ class Api::SubmissionsController < Api::ApplicationController
     )
   end
 
-  def testcase_set_map(in_contest, testcase_results_map, testcase_set)
+  # @param skipped_ids [Set<Integer>] TLE ノックアウトで飛ばしたテストケースの id
+  def testcase_set_map(in_contest, testcase_results_map, testcase_set, skipped_ids = Set.new)
     min_id = 2.pow(63)
     max_id = -(2.pow(63))
 
@@ -244,6 +265,7 @@ class Api::SubmissionsController < Api::ApplicationController
       # @type [TestcaseResult]
       result = testcase_results_map[testcase.id]
       if result.nil?
+        res['SKIP'] += 1 if skipped_ids.include?(testcase.id)
         next
       end
       res[result.status] += 1
@@ -399,7 +421,8 @@ class Api::SubmissionsController < Api::ApplicationController
 
   # @param [Problem] problem
   # @param [Boolean] debug デバッグ提出（judge の worker が各テストケースの出力を保存する）
-  def _submit(problem, source, debug: false)
+  # @param [Boolean] tle_knockout TLE ノックアウトを希望するか（問題で使えなければ黙って無効にする）
+  def _submit(problem, source, debug: false, tle_knockout: false)
     save_path = make_path
 
     submission = current_user.submissions.new
@@ -409,6 +432,7 @@ class Api::SubmissionsController < Api::ApplicationController
     submission.status = 'WJ'
     submission.public = !problem.check_admin_or_writer_or_tester(current_user)
     submission.output_capture = 'all' if debug
+    submission.tle_knockout = tle_knockout && problem.tle_knockout_enabled?
 
     Utils::GoogleCloudStorageClient::upload_source(save_path, source)
     submission.save!

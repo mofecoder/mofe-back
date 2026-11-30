@@ -1,6 +1,6 @@
 class SubmissionSerializer < ActiveModel::Serializer
   attributes :id, :user, :task, :status, :point, :public,
-             :execution_time, :execution_memory, :lang, :timestamp, :judge_status, :debug
+             :execution_time, :execution_memory, :lang, :timestamp, :judge_status, :debug, :tle_knockout
 
   def user
     {
@@ -28,6 +28,9 @@ class SubmissionSerializer < ActiveModel::Serializer
   end
 
   def judge_status
+    # TLE ノックアウトで終えた提出は結果の件数が足りないが、もう判定中ではない
+    return nil if object.tle_knockout_finished?
+
     completed = @instance_options[:result_count] || 0
     all = @instance_options[:testcase_count]
     if all.nil? || completed >= all || (completed == 0 && object.status != 'WIP')

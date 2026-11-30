@@ -89,7 +89,7 @@ class Api::ProblemsController < Api::ApplicationController
     params.require(:problem)
           .permit(:name, :difficulty, :execution_time_limit, :statement,
                   :constraints, :partial_scores, :input_format, :output_format,
-                  :submission_limit_1, :submission_limit_2)
+                  :submission_limit_1, :submission_limit_2, :tle_knockout)
   end
 
   def problem_params

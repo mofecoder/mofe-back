@@ -628,4 +628,121 @@ class Api::SubmissionsControllerTest < ActionDispatch::IntegrationTest
       assert_response :gone
     end
   end
+
+  # --- TLE ノックアウト ---
+
+  %w[old both].each do |mode|
+    test "create rejects TLE knockout in a language of the legacy judge in #{mode}" do
+      sign_in_as @writer
+      stub_gcs(:upload_source, ->(*) { flunk 'ソースをアップロードしてはいけない' }) do
+        with_judge_languages(mode) do
+          assert_no_difference -> { Submission.count } do
+            submit(@problem, lang: 'cpp23_gcc:12.2.0', tle_knockout: 1)
+          end
+        end
+      end
+      assert_response :unprocessable_content
+      assert_equal '旧ジャッジの言語では TLE ノックアウトを使えません。', JSON.parse(response.body)['error']
+    end
+  end
+
+  # 提出して、作られた提出を返す
+  def submit_and_fetch(problem, **query)
+    stub_gcs(:upload_source, ->(*) {}) do
+      with_judge_languages('new') { submit(problem, **query) }
+    end
+    assert_response :success
+    Submission.order(:id).last
+  end
+
+  test "create stores tle_knockout when the problem allows it" do
+    sign_in_as @writer
+    assert @problem.tle_knockout_enabled?
+    assert_equal true, submit_and_fetch(@problem, tle_knockout: 1).tle_knockout
+    assert_equal false, submit_and_fetch(@problem).tle_knockout
+  end
+
+  test "create silently drops tle_knockout when the problem does not allow it" do
+    sign_in_as @writer
+    set = @problem.testcase_sets.create!(name: 'partial', points: 50, is_sample: false, aggregate_type: :sum)
+    assert_equal false, submit_and_fetch(@problem, tle_knockout: 1).tle_knockout
+
+    set.discard!
+    @problem.update!(tle_knockout: false)
+    assert_equal false, submit_and_fetch(@problem, tle_knockout: 1).tle_knockout
+  end
+
+  test "create lets a participant choose TLE knockout" do
+    user = create_user('knockout')
+    Registration.create!(user: user, contest: @contest)
+    sign_in_as user
+    assert_equal true, submit_and_fetch(@problem, tle_knockout: 'true').tle_knockout
+  end
+
+  # member の提出（writer_problem）を、2 ケース中 1 件目で TLE になってノックアウトした提出にする
+  def knockout_submission(judge_token: nil)
+    extra = Testcase.create!(problem: @problem, name: 'testcase_9', input: '', output: '')
+    testcase_sets(:one).testcases << extra
+    @member_submission.update_columns(
+      tle_knockout: true, status: 'TLE', point: 0, judge_token: judge_token, updated_at: 1.minute.from_now
+    )
+    TestcaseResult.create!(
+      submission: @member_submission, testcase: testcases(:one), status: 'TLE', score: 0,
+      execution_time: 2000, execution_memory: 1
+    )
+    @member_submission
+  end
+
+  def get_detail(submission, user)
+    sign_in_as user
+    stub_gcs(:get_source, ->(*) { StringIO.new('int main(){}') }) do
+      get api_contest_submission_url(contest_slug: @contest.slug, id: submission.id)
+    end
+    assert_response :success
+    JSON.parse(response.body)
+  end
+
+  test "show returns results and skipped testcases of a knocked-out submission" do
+    body = get_detail(knockout_submission, @writer)
+    assert_equal true, body['tle_knockout']
+    assert_equal ['testcase_1'], body['testcase_results'].map { |r| r['testcase_name'] }
+    assert_equal ['testcase_9'], body['skipped_testcases']
+    set = body['testcase_sets'].find { |x| x['name'] == 'sample_set' }
+    assert_equal({ 'TLE' => 1, 'SKIP' => 1 }, set['results'])
+    assert_equal %w[testcase_1 testcase_9], set['testcases']
+    assert_nil body['judge_status']
+  end
+
+  test "show hides testcase names of a knocked-out submission from participants during the contest" do
+    Registration.create!(user: @member, contest: @contest)
+    body = get_detail(knockout_submission, @member)
+    assert_equal [], body['testcase_results']
+    assert_equal [], body['skipped_testcases']
+    set = body['testcase_sets'].find { |x| x['name'] == 'sample_set' }
+    assert_equal({ 'TLE' => 1, 'SKIP' => 1 }, set['results'])
+    assert_nil set['testcases']
+  end
+
+  test "show still hides results of a knockout submission under judging" do
+    body = get_detail(knockout_submission(judge_token: '01JTOKEN'), @writer)
+    assert_equal [], body['testcase_results']
+    assert_nil body['testcase_sets']
+    assert_equal [], body['skipped_testcases']
+  end
+
+  test "show returns no skipped testcases for a normal submission" do
+    body = get_detail(@member_submission, @writer)
+    assert_equal false, body['tle_knockout']
+    assert_equal [], body['skipped_testcases']
+  end
+
+  test "all returns tle_knockout and no judge_status for a knocked-out submission" do
+    knockout_submission
+    sign_in_as @admin
+    get all_api_contest_submissions_url(contest_slug: @contest.slug)
+    data = JSON.parse(response.body)['data'].to_h { |s| [s['id'], s] }
+    assert_equal true, data[@member_submission.id]['tle_knockout']
+    assert_nil data[@member_submission.id]['judge_status']
+    assert_equal false, data[@writer_submission.id]['tle_knockout']
+  end
 end

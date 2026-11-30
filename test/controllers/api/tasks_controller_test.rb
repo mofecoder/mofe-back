@@ -46,6 +46,16 @@ class Api::TasksControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "show returns whether TLE knockout is enabled" do
+    sign_in_as @writer
+    get api_contest_task_url(contest_slug: @active_contest.slug, slug: @writer_problem.slug)
+    assert_equal true, JSON.parse(response.body)['tle_knockout']
+
+    @writer_problem.update!(tle_knockout: false)
+    get api_contest_task_url(contest_slug: @active_contest.slug, slug: @writer_problem.slug)
+    assert_equal false, JSON.parse(response.body)['tle_knockout']
+  end
+
   test "show returns 200 for an admin" do
     sign_in_as @admin
     get api_contest_task_url(contest_slug: @active_contest.slug, slug: @writer_problem.slug)

@@ -1,5 +1,5 @@
 class SubmissionDetailSerializer < SubmissionSerializer
-  attributes :compile_error, :source, :sample_count, :testcase_results, :testcase_sets
+  attributes :compile_error, :source, :sample_count, :testcase_results, :testcase_sets, :skipped_testcases
 
   def source
     Utils::GoogleCloudStorageClient::get_source(object.path).read.force_encoding("UTF-8")
@@ -12,7 +12,8 @@ class SubmissionDetailSerializer < SubmissionSerializer
   def testcase_results
     completed = @instance_options[:result_count] || 0
     all = @instance_options[:testcase_count]
-    if completed != all || @instance_options[:hide_results] || @instance_options[:in_contest]
+    # TLE ノックアウトで終えた提出は、件数が足りなくても結果を返す
+    if (completed != all && !@instance_options[:tle_knockout_finished]) || @instance_options[:hide_results] || @instance_options[:in_contest]
       []
     else
       CollectionSerializer.new(
@@ -26,6 +27,11 @@ class SubmissionDetailSerializer < SubmissionSerializer
 
   def testcase_sets
     @instance_options[:testcase_sets]
+  end
+
+  # TLE ノックアウトで飛ばしたテストケースの名前（コンテスト中の参加者には返さない）
+  def skipped_testcases
+    @instance_options[:skipped_testcases] || []
   end
 
   attribute :permission do
