@@ -1,5 +1,6 @@
 require 'google/cloud/storage'
 require "logger"
+require 'net/http'
 
 module Utils::GoogleCloudStorageClient
   lgr = Logger.new $stderr
@@ -10,8 +11,9 @@ module Utils::GoogleCloudStorageClient
 
   # 開発用: MOFE_GCS_ENDPOINT があれば、認証なしでそこ（fake-gcs-server など）につなぐ。
   # judge の worker と同じ GCS を見て、手元で提出から判定・出力の表示まで確かめるため
-  @storage = if ENV['MOFE_GCS_ENDPOINT'].present?
-    Google::Cloud::Storage.anonymous(endpoint: "#{ENV['MOFE_GCS_ENDPOINT'].chomp('/')}/") # gem は末尾の / が要る
+  @emulator_endpoint = ENV['MOFE_GCS_ENDPOINT'].presence&.chomp('/')
+  @storage = if @emulator_endpoint
+    Google::Cloud::Storage.anonymous(endpoint: "#{@emulator_endpoint}/") # gem は末尾の / が要る
   else
     Google::Cloud::Storage.new(
       project_id: Rails.application.credentials.gcs[:project_id],
@@ -34,7 +36,8 @@ module Utils::GoogleCloudStorageClient
   @output_bucket = @storage.bucket(ENV.fetch('MOFE_GCS_OUTPUT_BUCKET', 'mofe-judge-output'), skip_lookup: true)
 
   def self.upload_source(file_name, file_content)
-    @source_bucket.create_file(StringIO.new(file_content), file_name)
+    create_file(@source_bucket, file_name, file_content)
+    nil
   end
 
   # ソースを消す。無いオブジェクトは無視する
@@ -51,12 +54,12 @@ module Utils::GoogleCloudStorageClient
   end
 
   def self.upload_input(uuid, name, input_data)
-    @testcase_bucket.create_file(StringIO.new(input_data), "#{uuid}/input/#{name}")
+    create_file(@testcase_bucket, "#{uuid}/input/#{name}", input_data)
     nil
   end
 
   def self.upload_output(uuid, name, output_data)
-    @testcase_bucket.create_file(StringIO.new(output_data), "#{uuid}/output/#{name}")
+    create_file(@testcase_bucket, "#{uuid}/output/#{name}", output_data)
     nil
   end
 
@@ -83,4 +86,17 @@ module Utils::GoogleCloudStorageClient
   rescue Google::Cloud::NotFoundError
     nil
   end
+
+  # gem の create_file は常に resumable upload で、2 回目のリクエスト先はサーバーが返す URL になる。
+  # fake-gcs-server はそこに自分の external-url（既定は http://0.0.0.0:4443）を返し、
+  # app コンテナからはつながらないので、開発用の GCS には 1 回で済む uploadType=media で送る（worker と同じ）
+  def self.create_file(bucket, name, content)
+    return bucket.create_file(StringIO.new(content), name) if @emulator_endpoint.nil?
+
+    uri = URI("#{@emulator_endpoint}/upload/storage/v1/b/#{bucket.name}/o")
+    uri.query = URI.encode_www_form(uploadType: 'media', name: name)
+    res = Net::HTTP.post(uri, content, 'Content-Type' => 'application/octet-stream')
+    raise Google::Cloud::Error, "GCS へのアップロードに失敗しました: #{res.code} #{res.body}" unless res.is_a?(Net::HTTPSuccess)
+  end
+  private_class_method :create_file
 end
