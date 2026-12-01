@@ -107,6 +107,14 @@ Rails.application.routes.draw do
         post 'complete'
       end
     end
+    namespace :admin do
+      resource :dashboard, only: [] do
+        get :judge
+        get :submissions
+        get :code_tests
+        get :uploads
+      end
+    end
   end
 
   match '/' => 'application#render_404', via: [:get, :post, :put, :patch, :delete, :head]

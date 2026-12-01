@@ -58,6 +58,7 @@ class V4::CodeTestsControllerTest < ActionDispatch::IntegrationTest
     assert_equal 'cpp23', code_test.lang
     assert_equal "1 2\n", code_test.standard_in
     assert_equal @contest, code_test.contest
+    assert_equal 'int main(){}'.bytesize, code_test.source_size
     assert_equal @member, code_test.user
     assert_equal [[code_test.path, 'int main(){}']], uploaded
     assert code_test.path.start_with?('code_test_sources/')

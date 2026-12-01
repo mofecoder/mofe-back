@@ -18,7 +18,7 @@ class V4::CodeTestsController < V4::ApplicationController
 
     code_test = current_user.code_tests.new(
       contest: contest, lang: permitted[:lang], standard_in: permitted[:stdin].to_s,
-      path: CodeTest.make_path, status: 'WJ'
+      path: CodeTest.make_path, status: 'WJ', source_size: permitted[:source].to_s.bytesize
     )
     return render_validation_error(code_test) unless code_test.valid?
 

@@ -48,6 +48,14 @@ module Utils::GoogleCloudStorageClient
     nil
   end
 
+  # ソースのサイズ（バイト）。無ければ nil
+  # @return [Integer, nil]
+  def self.source_size(file_name)
+    @source_bucket.file(file_name)&.size
+  rescue Google::Cloud::NotFoundError
+    nil
+  end
+
   # @return [String]
   def self.get_source(file_name)
     @source_bucket.file(file_name).download

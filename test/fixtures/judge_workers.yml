@@ -1,0 +1,23 @@
+# frozen_string_literal: true
+
+alive_worker:
+  id: worker-alive
+  hostname: judge-1
+  image_tag: v1
+  cpu_model: Test CPU
+  slots: 4
+  bench_ms: 300
+  accepting: true
+  started_at: <%= 1.day.ago %>
+  heartbeat_at: <%= 10.seconds.ago %>
+
+dead_worker:
+  id: worker-dead
+  hostname: judge-2
+  image_tag: v1
+  cpu_model: Test CPU
+  slots: 2
+  bench_ms: 320
+  accepting: true
+  started_at: <%= 1.day.ago %>
+  heartbeat_at: <%= 5.minutes.ago %>
