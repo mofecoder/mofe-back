@@ -42,7 +42,7 @@
     "active": true,
     "libraries": "<a href=\"https://github.com/atcoder/ac-library/releases/tag/v1.6\" target=\"_blank\">AtCoder Library v1.6</a>",
     "aliases": [],
-    "compile_command": "/usr/lib/llvm-23/bin/clang++ Main.cpp -O2 -std=gnu++23 -stdlib=libc++ -fuse-ld=lld -I/opt/clang/include -I/opt/ac-library -DONLINE_JUDGE -Wall -Wextra -o Main",
+    "compile_command": "/opt/clang/bin/clang++ Main.cpp -O2 -std=gnu++23 -stdlib=libc++ -fuse-ld=lld --gcc-toolchain=/opt/gcc -I/opt/clang/include -I/opt/ac-library -DONLINE_JUDGE -Wall -Wextra -o Main",
     "run_command": "./Main"
   },
   {
@@ -70,7 +70,7 @@
     "active": true,
     "libraries": "",
     "aliases": [],
-    "compile_command": "/usr/lib/llvm-23/bin/clang Main.c -O2 -lm -std=gnu17 -fuse-ld=lld -DONLINE_JUDGE -Wall -Wextra -o Main",
+    "compile_command": "/opt/clang/bin/clang Main.c -O2 -lm -std=gnu17 -fuse-ld=lld --gcc-toolchain=/opt/gcc -DONLINE_JUDGE -Wall -Wextra -o Main",
     "run_command": "./Main"
   },
   {
