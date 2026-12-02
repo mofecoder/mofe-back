@@ -8,7 +8,7 @@ class Api::StandingsController < Api::ApplicationController
     submissions = Submission.joins(problem: :contest).preload(:user).preload(:problem)
                         .where('contests.slug': params[:contest_slug])
                         .where(created_at: started_at..contest.end_at)
-                        .where(output_capture: nil) # デバッグ提出は順位に入れない（S7b）
+                        .where(output_capture: nil) # デバッグ提出は順位に入れない
                         .select('user_id, problem_id, status, point, judge_token, submissions.created_at')
                         .order(created_at: :asc)
 
@@ -336,8 +336,8 @@ class Api::StandingsController < Api::ApplicationController
       }
     end
 
-  # 判定中かどうか。go-judge の worker は判定の途中で暫定結果 (WA など) を status に書くので、
-  # 判定トークンがあれば status にかかわらず判定中とみなす
+  # ジャッジ中かどうか。go-judge の worker はジャッジの途中で暫定結果 (WA など) を status に書くので、
+  # ジャッジトークンがあれば status にかかわらずジャッジ中とみなす
   # @param [Submission] sub
   def judging?(sub)
     sub.judge_token.present? || %w(WJ WR CP WIP).include?(sub.status)

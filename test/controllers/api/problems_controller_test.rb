@@ -208,7 +208,7 @@ class Api::ProblemsControllerTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
   end
 
-  # --- judge_type（S12） ---
+  # --- judge_type ---
 
   test "update sets judge_type without an interactor" do
     sign_in_as @writer
@@ -245,7 +245,7 @@ class Api::ProblemsControllerTest < ActionDispatch::IntegrationTest
     assert_equal 'interactor_sources/x', body['interactor_path']
   end
 
-  # --- download_interactor / update_interactor（S12） ---
+  # --- download_interactor / update_interactor ---
 
   # Utils::GoogleCloudStorageClient の特異メソッドを一時的に差し替える
   def stub_gcs(name, impl)

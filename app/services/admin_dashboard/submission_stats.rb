@@ -2,8 +2,8 @@
 
 # 管理画面のダッシュボード: 直近 hours 時間の提出の統計
 #
-# 判定が終わった時刻の列は無いので、最終ステータスの提出の updated_at を判定時刻の目安にする
-# （リジャッジや公開設定の変更でも更新されるので、判定数や待ち時間は伸びることがある）
+# ジャッジが終わった時刻の列は無いので、最終ステータスの提出の updated_at をジャッジの時刻の目安にする
+# （リジャッジや公開設定の変更でも更新されるので、ジャッジ数や待ち時間は伸びることがある）
 module AdminDashboard
   class SubmissionStats
     include Helpers
@@ -42,7 +42,7 @@ module AdminDashboard
       Submission.where(created_at: @from..)
     end
 
-    # 期間内に作られて判定を終えた提出
+    # 期間内に作られてジャッジを終えた提出
     def finished
       created.where.not(status: Submission::JUDGING_STATUSES)
     end
@@ -76,7 +76,7 @@ module AdminDashboard
       end
     end
 
-    # judge_worker が NULL は旧ジャッジ（または未判定）
+    # judge_worker が NULL は旧ジャッジ（またはまだジャッジしていない）
     def by_worker
       counts = created.group(:judge_worker, :status).count
       rows = Hash.new { |h, k| h[k] = { count: 0, ie: 0 } }

@@ -7,7 +7,7 @@ module AdminDashboard
 
     # 詰まり一覧の各区分で返す最大件数
     STUCK_LIMIT = 50
-    # この回数以上 lease を取られた判定中の提出は、worker が落ちて再試行されている
+    # この回数以上 lease を取られたジャッジ中の提出は、worker が落ちて再試行されている
     RETRYING_ATTEMPTS = 2
     # 旧ジャッジの CP / WIP がこれより長く更新されていなければ取り残し（cutover.md の Q3）
     LEGACY_STALE_AFTER = 1.hour

@@ -80,7 +80,7 @@ class Api::StandingsControllerTest < ActionDispatch::IntegrationTest
     assert_equal({}, body['standings'].first['problems'].first)
   end
 
-  # --- index: 判定中の扱い ---
+  # --- index: ジャッジ中の扱い ---
 
   JUDGE_TOKEN = '01HZX0000000000000000000AB'
 
@@ -94,7 +94,7 @@ class Api::StandingsControllerTest < ActionDispatch::IntegrationTest
     Registration.create!(user: @member, contest: @contest)
     submissions(:member_submission).update_columns(status: 'WA', point: 0, judge_token: JUDGE_TOKEN)
 
-    # 判定中の提出は集計しないので、ペナルティにならない
+    # ジャッジ中の提出は集計しないので、ペナルティにならない
     assert_equal({}, first_problem_cell)
   end
 

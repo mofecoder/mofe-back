@@ -309,7 +309,7 @@ class Api::ContestsControllerTest < ActionDispatch::IntegrationTest
     assert_nil submission.judge_token
     assert_nil submission.lease_until
     assert_equal 0, submission.judge_attempts
-    # どのサーバで判定したかは残す
+    # どのサーバでジャッジしたかは残す
     assert_equal 'judge-1', submission.judge_worker
   end
 
@@ -368,7 +368,7 @@ class Api::ContestsControllerTest < ActionDispatch::IntegrationTest
     assert_equal count_queries.call(two), count_queries.call(five)
   end
 
-  # --- インタラクティブ問題（S12） ---
+  # --- インタラクティブ問題 ---
 
   test "rejudge returns 422 and changes nothing when a legacy submission to an interactive problem is included" do
     @writer_problem.update_columns(judge_type: 'interactive', interactor_path: 'interactor_sources/x')

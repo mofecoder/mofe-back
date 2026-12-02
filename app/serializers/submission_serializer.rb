@@ -14,7 +14,7 @@ class SubmissionSerializer < ActiveModel::Serializer
     )
   end
 
-  # デバッグ提出か（各テストケースの出力を保存する提出。S7b）
+  # デバッグ提出か（各テストケースの出力を保存する提出）
   def debug
     object.output_capture == 'all'
   end
@@ -28,7 +28,7 @@ class SubmissionSerializer < ActiveModel::Serializer
   end
 
   def judge_status
-    # TLE ノックアウトで終えた提出は結果の件数が足りないが、もう判定中ではない
+    # TLE ノックアウトで終えた提出は結果の件数が足りないが、もうジャッジ中ではない
     return nil if object.tle_knockout_finished?
 
     completed = @instance_options[:result_count] || 0

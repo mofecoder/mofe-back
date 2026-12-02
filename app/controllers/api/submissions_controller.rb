@@ -125,7 +125,7 @@ class Api::SubmissionsController < Api::ApplicationController
            permission: submission.problem.check_admin_or_writer_or_tester(current_user)
   end
 
-  # デバッグ提出の出力（S7b）。text/plain でバイトのまま返す（?download=1 で attachment）。
+  # デバッグ提出の出力。text/plain でバイトのまま返す（?download=1 で attachment）。
   # 見られない → 403、未知のストリーム・保存していない → 404、期限切れ・GCS に無い → 410
   def output
     skip_authorization
@@ -180,7 +180,7 @@ class Api::SubmissionsController < Api::ApplicationController
     problem = Problem.find_by!(slug: params[:task_slug])
     authorize [:api, problem], :submit?
 
-    # デバッグ提出（各テストケースの出力を保存する）は問題を作る人だけ（S7b）
+    # デバッグ提出（各テストケースの出力を保存する）は問題を作る人だけ
     debug = ActiveModel::Type::Boolean.new.cast(params[:debug]) || false
     if debug && !policy([:api, problem]).admin_or_writer?
       render_api_error('デバッグ提出はできません', status: :forbidden)
@@ -192,7 +192,7 @@ class Api::SubmissionsController < Api::ApplicationController
       return
     end
 
-    # 旧ジャッジは出力を保存しないので、旧ジャッジの言語ではデバッグ提出させない（S8b）
+    # 旧ジャッジは出力を保存しないので、旧ジャッジの言語ではデバッグ提出させない
     if debug && Language.legacy?(params[:lang])
       render_api_error('旧ジャッジの言語ではデバッグ提出できません。', status: :unprocessable_content)
       return
@@ -205,7 +205,7 @@ class Api::SubmissionsController < Api::ApplicationController
       return
     end
 
-    # インタラクティブ問題（S12）は interactor が無いと判定できず、旧ジャッジは判定方式を知らない
+    # インタラクティブ問題は interactor が無いと判定できず、旧ジャッジは判定方式を知らない
     if problem.interactive? && !problem.interactor?
       render_api_error('この問題は interactor が設定されていません。', status: :unprocessable_content)
       return

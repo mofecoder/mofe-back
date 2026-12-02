@@ -1,5 +1,5 @@
 class Problem < ApplicationRecord
-  # 判定方式。interactive は提出と interactor をパイプでつないで判定する（S12）
+  # 判定方式。interactive は提出と interactor をパイプでつないで判定する
   JUDGE_TYPES = %w[batch interactive].freeze
 
   belongs_to :contest, optional: true
@@ -68,7 +68,7 @@ class Problem < ApplicationRecord
     slug
   end
 
-  # TLE ノックアウトが使えるか。NULL（既定）なら、すべてのテストケースセットが all のとき使える
+  # TLE ノックアウトが使えるか。NULL（デフォルト）なら、すべてのテストケースセットが all のとき使える
   # （worker の knockout::enabled と同じ判定）。削除済みのセットは default scope で除外される。
   # testcase_sets を preload 済みならそれを使う。
   def tle_knockout_enabled?

@@ -1,7 +1,7 @@
 class TestcaseResultSerializer < ActiveModel::Serializer
   attributes :id, :testcase_name, :status, :execution_time, :execution_memory
   attribute :score, if: :is_admin?
-  # デバッグ提出の出力（S7b）。見られるストリームがある人にだけ出す
+  # デバッグ提出の出力。見られるストリームがある人にだけ出す
   attribute :outputs, if: :show_outputs?
 
   def testcase_name

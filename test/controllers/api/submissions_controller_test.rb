@@ -380,7 +380,7 @@ class Api::SubmissionsControllerTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
   end
 
-  # --- デバッグ提出（S7b） ---
+  # --- デバッグ提出 ---
 
   # Utils::GoogleCloudStorageClient の特異メソッドを一時的に差し替える
   def stub_gcs(name, impl)
@@ -426,8 +426,8 @@ class Api::SubmissionsControllerTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
   end
 
-  # 提出できるのは active な項目の key だけ（S8。alias と旧言語は受け付けない）。
-  # 新旧のジャッジの並行運用（S8b）では、MOFE_JUDGE_LANGUAGES で旧ジャッジの言語と新しい言語を選ぶ。
+  # 提出できるのは active な項目の key だけ（alias と旧言語は受け付けない）。
+  # 新旧のジャッジの並行運用では、MOFE_JUDGE_LANGUAGES で旧ジャッジの言語と新しい言語を選ぶ。
   [
     ['old', 'an unknown lang', 'cpp'],
     ['old', 'an inactive language', 'python:3.11.4'],
@@ -469,7 +469,7 @@ class Api::SubmissionsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  # 旧ジャッジは出力を保存しないので、旧ジャッジの言語ではデバッグ提出できない（S8b）
+  # 旧ジャッジは出力を保存しないので、旧ジャッジの言語ではデバッグ提出できない
   %w[old both].each do |mode|
     test "create rejects a debug submission in a language of the legacy judge in #{mode}" do
       sign_in_as @writer
@@ -646,7 +646,7 @@ class Api::SubmissionsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  # --- インタラクティブ問題（S12） ---
+  # --- インタラクティブ問題 ---
 
   [{}, { debug: 1 }].each do |query|
     test "create rejects a submission to an interactive problem without an interactor #{query}" do

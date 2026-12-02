@@ -5,10 +5,10 @@
 # run_command, libraries } の配列）、compile_command、run_command を持つ Hash。alias の
 # compile_command、run_command、libraries は旧ジャッジのもので、旧ジャッジの項目に出す。
 #
-# 新旧のジャッジを並べて動かすあいだ（S8b）は、MOFE_JUDGE_LANGUAGES で出す言語を選ぶ。
-# どちらのジャッジが判定するかは submissions.lang で決まる（旧ジャッジは active な言語の
+# 新旧のジャッジを並べて動かすあいだは、MOFE_JUDGE_LANGUAGES で出す言語を選ぶ。
+# どちらのジャッジがジャッジするかは submissions.lang で決まる（旧ジャッジは active な言語の
 # alias の lang、新しいジャッジはそれ以外）。
-# - old（既定）: 旧ジャッジの言語だけを提出できる（今の本番と同じ）。新しい言語は名前を引くために
+# - old（デフォルト）: 旧ジャッジの言語だけを提出できる（今の本番と同じ）。新しい言語は名前を引くために
 #   active: false で残す。
 # - both: 新しい言語と、旧ジャッジの言語（名前に【旧】）の両方を提出できる。
 # - new: 新しい言語だけ（旧ジャッジの言語は alias として当時の名前を引くだけ）。
@@ -30,7 +30,7 @@ class Language
       Rails.application.config.x.judge_languages
     end
 
-    # MOFE_JUDGE_LANGUAGES の値を確かめる（空なら既定）。不正なら起動を止める。
+    # MOFE_JUDGE_LANGUAGES の値を確かめる（空ならデフォルト）。不正なら起動を止める。
     def parse_mode(value)
       return DEFAULT_MODE if value.blank?
       return value if MODES.include?(value)
@@ -80,7 +80,7 @@ class Language
       all.any? { |l| l['active'] && !l['legacy'] && l['key'] == lang }
     end
 
-    # 旧ジャッジが判定する言語の項目か（old と both のときだけある）
+    # 旧ジャッジがジャッジする言語の項目か（old と both のときだけある）
     def legacy?(lang)
       all.any? { |l| l['legacy'] && l['key'] == lang }
     end

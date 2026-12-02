@@ -10,7 +10,7 @@ class V4::Admin::DashboardsController < V4::ApplicationController
     render json: AdminDashboard::Judge.new.call
   end
 
-  # query: hours（1〜168、既定 24）
+  # query: hours（1〜168、デフォルト 24）
   def submissions
     render json: AdminDashboard::SubmissionStats.new(hours: params[:hours]).call
   end

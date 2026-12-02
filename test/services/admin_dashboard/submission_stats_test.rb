@@ -21,13 +21,13 @@ class AdminDashboard::SubmissionStatsTest < ActiveSupport::TestCase
     AdminDashboard::SubmissionStats.new(hours: hours, now: @now).call
   end
 
-  test "hours は 1〜168 に丸め、既定は 24" do
+  test "hours は 1〜168 に丸め、デフォルトは 24" do
     assert_equal 24, AdminDashboard::SubmissionStats.new.hours
     assert_equal 168, AdminDashboard::SubmissionStats.new(hours: '9999').hours
     assert_equal 1, AdminDashboard::SubmissionStats.new(hours: '-3').hours
   end
 
-  test "hourly は 1 時間ごとに提出数と判定数を数え、空いた時間は 0 で埋める" do
+  test "hourly は 1 時間ごとに提出数とジャッジ数を数え、空いた時間は 0 で埋める" do
     create_submission(status: 'AC', created_at: @from + 1.minute, updated_at: @from + 2.minutes)
     create_submission(status: 'WJ', created_at: @from + 3.minutes)
     create_submission(status: 'WA', created_at: @from + 2.hours + 1.second, updated_at: @from + 2.hours + 2.seconds)
@@ -55,7 +55,7 @@ class AdminDashboard::SubmissionStatsTest < ActiveSupport::TestCase
     assert_equal 3, result[:recent_ie].first[:judge_attempts]
   end
 
-  test "wait は判定を終えた提出の待ち時間の平均と分位点" do
+  test "wait はジャッジを終えた提出の待ち時間の平均と分位点" do
     [1, 2, 3, 4, 10].each do |sec|
       create_submission(status: 'AC', created_at: @from, updated_at: @from + sec.seconds)
     end

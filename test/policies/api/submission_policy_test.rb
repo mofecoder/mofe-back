@@ -146,7 +146,7 @@ class Api::SubmissionPolicyTest < ActiveSupport::TestCase
     refute Api::ProblemPolicy.new(mate, @writer_submission.problem).admin_or_writer?
   end
 
-  # --- output_streams（デバッグ提出の出力。S7b） ---
+  # --- output_streams（デバッグ提出の出力） ---
 
   ALL_STREAMS = %w[user_stdout user_stderr checker_stdout checker_stderr interactor_stdout interactor_stderr].freeze
 

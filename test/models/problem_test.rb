@@ -2,7 +2,7 @@ require 'test_helper'
 
 class ProblemTest < ActiveSupport::TestCase
   # --- tle_knockout_enabled? ---
-  # NULL（既定）なら、すべてのテストケースセットが all のとき使える（worker の knockout::enabled と同じ）
+  # NULL（デフォルト）なら、すべてのテストケースセットが all のとき使える（worker の knockout::enabled と同じ）
 
   def problem_with_sets(*aggregate_types)
     problem = problems(:standalone_problem)
@@ -44,7 +44,7 @@ class ProblemTest < ActiveSupport::TestCase
     assert_not problem.reload.tle_knockout_enabled?
   end
 
-  # --- judge_type / interactor?（S12） ---
+  # --- judge_type / interactor? ---
 
   test "judge_type defaults to batch" do
     assert_equal 'batch', Problem.new.judge_type

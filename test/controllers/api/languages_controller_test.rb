@@ -23,7 +23,7 @@ class Api::LanguagesControllerTest < ActionDispatch::IntegrationTest
     assert_equal true, cpp['active']
   end
 
-  # 新旧のジャッジの並行運用（S8b）
+  # 新旧のジャッジの並行運用
   test "index adds the languages of the legacy judge at the end in both" do
     body = index_with('both')
     legacy = body.select { |l| l['legacy'] }

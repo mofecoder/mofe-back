@@ -10,7 +10,7 @@ module Utils::GoogleCloudStorageClient
   Google::Apis.logger = lgr
 
   # 開発用: MOFE_GCS_ENDPOINT があれば、認証なしでそこ（fake-gcs-server など）につなぐ。
-  # judge の worker と同じ GCS を見て、手元で提出から判定・出力の表示まで確かめるため
+  # judge の worker と同じ GCS を見て、手元で提出からジャッジ・出力の表示まで確かめるため
   @emulator_endpoint = ENV['MOFE_GCS_ENDPOINT'].presence&.chomp('/')
   @storage = if @emulator_endpoint
     Google::Cloud::Storage.anonymous(endpoint: "#{@emulator_endpoint}/") # gem は末尾の / が要る
@@ -96,7 +96,7 @@ module Utils::GoogleCloudStorageClient
   end
 
   # gem の create_file は常に resumable upload で、2 回目のリクエスト先はサーバーが返す URL になる。
-  # fake-gcs-server はそこに自分の external-url（既定は http://0.0.0.0:4443）を返し、
+  # fake-gcs-server はそこに自分の external-url（デフォルトは http://0.0.0.0:4443）を返し、
   # app コンテナからはつながらないので、開発用の GCS には 1 回で済む uploadType=media で送る（worker と同じ）
   def self.create_file(bucket, name, content)
     return bucket.create_file(StringIO.new(content), name) if @emulator_endpoint.nil?
