@@ -224,7 +224,7 @@
     "active": true,
     "libraries": "",
     "aliases": [],
-    "compile_command": "/opt/swift/usr/bin/swiftc -O -DONLINE_JUDGE -module-cache-path /tmp/swift-module-cache Main.swift -o Main",
+    "compile_command": "/opt/swift/usr/bin/swiftc -O -DONLINE_JUDGE -module-cache-path /tmp/swift-module-cache -Xclang-linker --gcc-toolchain=/opt/gcc Main.swift -o Main",
     "run_command": "./Main"
   },
   {
