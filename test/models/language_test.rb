@@ -67,11 +67,14 @@ class LanguageTest < ActiveSupport::TestCase
   test "both offers new languages first and then the legacy judge with a prefix" do
     all = build('both')
     active = all.select { |l| l['active'] }
-    assert_equal 38, active.size
-    assert_equal [false] * 19 + [true] * 19, active.map { |l| l['legacy'] }
+    languages = Rails.application.config.x.languages
+    new_count = languages.count { |l| l['active'] }
+    legacy_count = languages.select { |l| l['active'] }.sum { |l| l['aliases'].size }
+    assert_equal new_count + legacy_count, active.size
+    assert_equal [false] * new_count + [true] * legacy_count, active.map { |l| l['legacy'] }
     assert active.select { |l| l['legacy'] }.all? { |l| l['name'].start_with?('【旧】') }
-    assert_equal 'C++23 (g++ 15.3.0)', active.first['name']
-    # 旧言語（active でない）は旧ジャッジでも判定できないので、旧ジャッジの項目にしない
+    assert_equal languages.first['name'], active.first['name']
+    # 旧言語（active でない）は旧ジャッジでもジャッジできないので、旧ジャッジの項目にしない
     assert_equal false, all.find { |l| l['key'] == 'cpp17_gcc10' }['active']
     assert_equal false, all.find { |l| l['key'] == 'cpp17_gcc10' }['legacy']
     # 新しい言語の項目はそのまま（legacy: false が付くだけ）
@@ -83,7 +86,7 @@ class LanguageTest < ActiveSupport::TestCase
     all = build('new')
     assert_equal Rails.application.config.x.languages.size, all.size
     assert all.none? { |l| l['legacy'] }
-    assert_equal 19, all.count { |l| l['active'] }
+    assert_equal Rails.application.config.x.languages.count { |l| l['active'] }, all.count { |l| l['active'] }
   end
 
   test "find_by_lang finds a language by key or alias" do
@@ -101,7 +104,7 @@ class LanguageTest < ActiveSupport::TestCase
   end
 
   test "submittable? accepts only the key of an active item" do
-    # old（既定）: 旧ジャッジの言語だけ
+    # old（デフォルト）: 旧ジャッジの言語だけ
     assert Language.submittable?('cpp23_gcc:12.2.0')
     assert Language.submittable?('dc:1.4.1')
     assert_not Language.submittable?('cpp23')
@@ -137,7 +140,7 @@ class LanguageTest < ActiveSupport::TestCase
   end
 
   test "code_testable? accepts only the key of an active item of the new judge" do
-    # old（既定）: 新しいジャッジの言語が無いので 0 件
+    # old（デフォルト）: 新しいジャッジの言語が無いので 0 件
     assert_empty Language.all.select { |l| Language.code_testable?(l['key']) }
     assert_not Language.code_testable?('cpp23_gcc:12.2.0')
     assert_not Language.code_testable?('cpp23')
