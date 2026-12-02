@@ -61,5 +61,7 @@ class ApplicationController < ActionController::API
   def configure_permitted_parameters
     devise_parameter_sanitizer.permit(:sign_up, keys: [:name])
     devise_parameter_sanitizer.permit(:sign_in, keys: [:name])
+    # 名前の変更は users#update の制限を通す。アカウント更新 (PUT /api/auth) では変えられないようにする
+    devise_parameter_sanitizer.permit(:account_update, except: [:name])
   end
 end

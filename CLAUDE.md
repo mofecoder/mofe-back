@@ -113,7 +113,7 @@ Devise Token Auth。認証にはトークンヘッダー (`access-token`, `uid`,
 - `authenticate_admin_user!` — admin ロールを要求する
 - `current_user` — ログイン中の `User` を返す (`current_api_user` に委譲)
 
-ログイン (`POST /api/auth/sign_in`) とサインアップ (`POST /api/auth`) は、devise_token_auth のコントローラを継承した `Api::Auth::SessionsController` / `Api::Auth::RegistrationsController` で処理する。コンテストの参加登録の `Api::RegistrationsController` とは別物。
+ログイン (`POST /api/auth/sign_in`)、サインアップ (`POST /api/auth`)、アカウント更新 (`PUT /api/auth`) は、devise_token_auth のコントローラを継承した `Api::Auth::SessionsController` / `Api::Auth::RegistrationsController` で処理する。コンテストの参加登録の `Api::RegistrationsController` とは別物。
 
 #### レート制限
 
@@ -123,12 +123,14 @@ Rails 標準の `rate_limit` を使い、カウントは `Rails.cache` に保存
 |---|---|---|
 | ログイン | 10 回 / 3 分 | IP |
 | サインアップ | 5 回 / 1 時間 | IP |
+| アカウント更新 (`PUT /api/auth`) | 10 回 / 10 分 | IP |
 | パスワードリセットの申請 (`Api::PasswordsController#create`) | 5 回 / 1 時間 | IP |
 | パスワードの再設定 (`Api::PasswordsController#update`) | 10 回 / 1 時間 | IP |
 | コンテストの参加登録 (`create` と `team` の合計) | 10 回 / 1 分 | ユーザー |
 
-- 超えると 429 を返す。devise_token_auth の 2 つは `{ success: false, errors: [...] }`、それ以外は `render_api_error` の形式。
+- 超えると 429 を返す。devise_token_auth の 3 つは `{ success: false, errors: [...] }`、それ以外は `render_api_error` の形式。
 - 1 つのコントローラに `rate_limit` を複数書くときは、カウントが共有されないよう `name:` を付ける。
+- アカウント更新は `check_current_password_before_update = :attributes` により、メールアドレス・パスワードの変更に現在のパスワードが必須。`name` は permit しない (名前の変更は `users#update` を通す)。
 - IP 単位の制限は `request.remote_ip` を使うので、前段のプロキシが `X-Forwarded-For` を渡している必要がある。
 
 ### 認可 (Pundit)

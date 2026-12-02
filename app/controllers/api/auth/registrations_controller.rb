@@ -1,8 +1,11 @@
-# サインアップ (POST /api/auth) にレート制限を掛けるため devise_token_auth のコントローラを継承している
+# サインアップ (POST /api/auth) とアカウント更新 (PUT /api/auth) にレート制限を掛けるため
+# devise_token_auth のコントローラを継承している
 # コンテストの参加登録 (Api::RegistrationsController) とは別物
 class Api::Auth::RegistrationsController < DeviseTokenAuth::RegistrationsController
   include Api::Auth::RateLimited
 
   # アカウントの大量作成を防ぐ (IP 単位)
-  rate_limit to: 5, within: 1.hour, only: :create, with: :render_auth_rate_limited
+  rate_limit to: 5, within: 1.hour, only: :create, name: 'create', with: :render_auth_rate_limited
+  # 現在のパスワードの総当たりを防ぐ (IP 単位)
+  rate_limit to: 10, within: 10.minutes, only: :update, name: 'update', with: :render_auth_rate_limited
 end
