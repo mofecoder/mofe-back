@@ -84,7 +84,11 @@ class Api::ContestsController < Api::ApplicationController
     authorize [:api, Contest]
 
     contest = Contest.new(contest_create_params)
-    contest.save
+    unless contest.save
+      render_validation_error(contest)
+      return
+    end
+
     render status: :created
   end
 

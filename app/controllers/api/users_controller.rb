@@ -23,14 +23,14 @@ class Api::UsersController < Api::ApplicationController
 
     param = user_update_param
 
-    if param[:name].present? && param[:name] != current_user.name
+    if param[:name].present? && param[:name] != user.name
       # 小文字だけではない → 変更済み
-      if current_user.name.downcase != current_user.name
+      if user.name.downcase != user.name
         render_api_error('名前の変更は1度のみ可能です。', status: :conflict)
         return
       end
 
-      if current_user.name != param[:name].downcase
+      if user.name != param[:name].downcase
         render_api_error('大文字・小文字の修正以外の変更はできません。', status: :conflict)
         return
       end
@@ -43,7 +43,7 @@ class Api::UsersController < Api::ApplicationController
     end
 
     param[:atcoder_rating] = rating
-    current_user.update!(param)
+    user.update!(param)
   end
 
   def update_rating

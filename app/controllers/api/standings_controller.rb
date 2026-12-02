@@ -149,15 +149,12 @@ class Api::StandingsController < Api::ApplicationController
 
     problem_res = []
     problem_pos_table = {}
-    p first_ac
-    p team_table
     if show_problems
       # @type [Problem] task
       problems.each do |id, task|
         fa = first_ac[id]
         user = fa[1] ? team_table[fa[1]] : nil
         problem_pos_table[task.position] = problem_res.length
-        p user
         problem_res << {
           name: task.has_permission?(current_user) ? task.name : nil,
           slug: task.slug,

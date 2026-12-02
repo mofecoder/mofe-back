@@ -97,6 +97,14 @@ class Api::UsersControllerTest < ActionDispatch::IntegrationTest
     assert_equal 'Member_Test', @member.reload.name
   end
 
+  test "update changes the target user, not the admin who sends the request" do
+    sign_in_as @admin
+    patch api_user_url(id: @member.id), params: { user: { name: 'Member_Test' } }
+    assert_response :no_content
+    assert_equal 'Member_Test', @member.reload.name
+    assert_equal 'admin_test', @admin.reload.name
+  end
+
   # --- update_admin ---
 
   test "update_admin returns 401 when not authenticated" do

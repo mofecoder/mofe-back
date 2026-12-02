@@ -104,6 +104,15 @@ class Api::ContestsControllerTest < ActionDispatch::IntegrationTest
     assert_response :created
   end
 
+  test "create returns 422 when the contest is invalid" do
+    sign_in_as @admin
+    assert_no_difference -> { Contest.count } do
+      post api_contests_url, params: { contest: { name: 'No Dates', slug: 'no-dates', kind: 'normal' } }
+    end
+    assert_response :unprocessable_content
+    assert JSON.parse(response.body)['details'].key?('start_at')
+  end
+
   # --- update ---
 
   test "update returns 401 when not authenticated" do
