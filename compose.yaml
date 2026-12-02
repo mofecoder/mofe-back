@@ -19,6 +19,10 @@ services:
       # 新旧のジャッジの並行運用で出す言語（old / both / new。空なら old）。
       # `MOFE_JUDGE_LANGUAGES=both docker compose up -d app` で切り替える
       MOFE_JUDGE_LANGUAGES: ${MOFE_JUDGE_LANGUAGES:-}
+      # 開発用の GCS（fake-gcs-server など）の URL。手元で GCS を使うときは必ず付ける。
+      # 無いと本番のバケットにつながる。
+      # `MOFE_GCS_ENDPOINT=http://host.docker.internal:4443 docker compose up -d app` で切り替える
+      MOFE_GCS_ENDPOINT: ${MOFE_GCS_ENDPOINT:-}
     ports:
     - "127.0.0.1:3000:3000"
     depends_on:

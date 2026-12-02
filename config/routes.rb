@@ -81,6 +81,8 @@ Rails.application.routes.draw do
       delete 'tester_relations', to: 'tester_relations#destroy'
       get 'checker' => 'problems#download_checker'
       post 'checker' => 'problems#update_checker'
+      get 'interactor' => 'problems#download_interactor'
+      post 'interactor' => 'problems#update_interactor'
     end
     resources :users, only: [:index, :update] do
       collection do

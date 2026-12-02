@@ -1,6 +1,6 @@
 class TestcaseResult < ApplicationRecord
   # デバッグ提出で保存する出力のストリーム（judge の src/judge/capture.rs と同じ名前）
-  OUTPUT_STREAMS = %w[user_stdout user_stderr checker_stdout checker_stderr].freeze
+  OUTPUT_STREAMS = %w[user_stdout user_stderr checker_stdout checker_stderr interactor_stdout interactor_stderr].freeze
   # 出力の保存期間（GCS の lifecycle と同じ。GCS の削除は遅れることがあるので、ここで期限を判断する）
   OUTPUT_RETENTION = 3.days
 

@@ -205,6 +205,16 @@ class Api::SubmissionsController < Api::ApplicationController
       return
     end
 
+    # インタラクティブ問題（S12）は interactor が無いと判定できず、旧ジャッジは判定方式を知らない
+    if problem.interactive? && !problem.interactor?
+      render_api_error('この問題は interactor が設定されていません。', status: :unprocessable_content)
+      return
+    end
+    if problem.interactive? && Language.legacy?(params[:lang])
+      render_api_error('旧ジャッジの言語ではインタラクティブ問題に提出できません。', status: :unprocessable_content)
+      return
+    end
+
     limit = check_submit_limit(problem)
 
     if limit.present?

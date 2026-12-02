@@ -154,6 +154,13 @@ class Api::ContestsController < Api::ApplicationController
       end
     end
 
+    # 旧ジャッジは判定方式を知らないので、インタラクティブ問題への旧ジャッジの言語の提出はリジャッジさせない（S12）。
+    # 一部だけ黙って飛ばすと分かりにくいので、1 件でも含まれていれば全体を断る
+    if submissions.any? { |submission| submission.problem.interactive? && Language.legacy?(submission.lang) }
+      render_api_error('旧ジャッジの言語の提出はインタラクティブ問題としてリジャッジできません。', status: :unprocessable_content)
+      return
+    end
+
     submission_ids = submissions.map(&:id)
     ActiveRecord::Base.transaction do
       TestcaseResult.where(submission_id: submission_ids).delete_all

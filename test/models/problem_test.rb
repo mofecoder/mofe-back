@@ -43,4 +43,38 @@ class ProblemTest < ActiveSupport::TestCase
     problem.update!(tle_knockout: false)
     assert_not problem.reload.tle_knockout_enabled?
   end
+
+  # --- judge_type / interactor?（S12） ---
+
+  test "judge_type defaults to batch" do
+    assert_equal 'batch', Problem.new.judge_type
+    assert_equal 'batch', problems(:writer_problem).judge_type
+    assert_not problems(:writer_problem).interactive?
+  end
+
+  test "judge_type accepts batch and interactive only" do
+    problem = problems(:writer_problem)
+    %w[batch interactive].each do |type|
+      problem.judge_type = type
+      assert problem.valid?, type
+    end
+    problem.judge_type = 'interactive'
+    assert problem.interactive?
+
+    ['special', '', nil].each do |type|
+      problem.judge_type = type
+      assert_not problem.valid?, type.inspect
+      assert problem.errors[:judge_type].present?
+    end
+  end
+
+  test "interactor? treats nil and an empty string as missing" do
+    problem = problems(:writer_problem)
+    assert_nil problem.interactor_path
+    assert_not problem.interactor?
+    problem.interactor_path = ''
+    assert_not problem.interactor?
+    problem.interactor_path = 'interactor_sources/abc'
+    assert problem.interactor?
+  end
 end

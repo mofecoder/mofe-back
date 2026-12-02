@@ -646,6 +646,94 @@ class Api::SubmissionsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  # --- インタラクティブ問題（S12） ---
+
+  [{}, { debug: 1 }].each do |query|
+    test "create rejects a submission to an interactive problem without an interactor #{query}" do
+      @problem.update_columns(judge_type: 'interactive', interactor_path: nil)
+      sign_in_as @writer
+      stub_gcs(:upload_source, ->(*) { flunk 'ソースをアップロードしてはいけない' }) do
+        with_judge_languages('new') do
+          assert_no_difference -> { Submission.count } do
+            submit(@problem, **query)
+          end
+        end
+      end
+      assert_response :unprocessable_content
+      assert_equal 'この問題は interactor が設定されていません。', JSON.parse(response.body)['error']
+    end
+
+    test "create rejects a language of the legacy judge for an interactive problem #{query}" do
+      @problem.update_columns(judge_type: 'interactive', interactor_path: 'interactor_sources/x')
+      sign_in_as @writer
+      stub_gcs(:upload_source, ->(*) { flunk 'ソースをアップロードしてはいけない' }) do
+        with_judge_languages('both') do
+          assert_no_difference -> { Submission.count } do
+            submit(@problem, lang: 'cpp23_gcc:12.2.0', **query)
+          end
+        end
+      end
+      assert_response :unprocessable_content
+      # デバッグ提出は先にデバッグ提出の検査で断られる
+      expected = query[:debug] ? '旧ジャッジの言語ではデバッグ提出できません。' : '旧ジャッジの言語ではインタラクティブ問題に提出できません。'
+      assert_equal expected, JSON.parse(response.body)['error']
+    end
+  end
+
+  test "create accepts a new language for an interactive problem with an interactor" do
+    @problem.update_columns(judge_type: 'interactive', interactor_path: 'interactor_sources/x')
+    sign_in_as @writer
+    stub_gcs(:upload_source, ->(*) {}) do
+      with_judge_languages('both') do
+        assert_difference -> { Submission.count }, 2 do
+          submit(@problem, lang: 'cpp23')
+          assert_response :success
+          submit(@problem, lang: 'cpp23', debug: 1)
+          assert_response :success
+        end
+      end
+    end
+  end
+
+  test "create still accepts a language of the legacy judge for a batch problem" do
+    assert_equal 'batch', @problem.judge_type
+    sign_in_as @writer
+    stub_gcs(:upload_source, ->(*) {}) do
+      with_judge_languages('both') { submit(@problem, lang: 'cpp23_gcc:12.2.0') }
+    end
+    assert_response :success
+  end
+
+  test "show and output handle the streams of the interactor" do
+    @member_submission.update_columns(output_capture: 'all', updated_at: 1.minute.from_now)
+    result = TestcaseResult.create!(
+      submission: @member_submission, testcase: testcases(:one), status: 'AC', score: 0,
+      execution_time: 1, execution_memory: 1,
+      outputs: {
+        prefix: '1/01JTOKEN/1/',
+        streams: {
+          interactor_stdout: { size: 3, saved: 3, truncated: false },
+          interactor_stderr: { size: 0, saved: 0, truncated: false },
+        },
+      }.to_json
+    )
+    sign_in_as @writer
+    stub_gcs(:get_source, ->(*) { StringIO.new('int main(){}') }) do
+      get api_contest_submission_url(contest_slug: @contest.slug, id: @member_submission.id)
+    end
+    assert_response :success
+    streams = JSON.parse(response.body)['testcase_results'].first.dig('outputs', 'streams').map { |x| x['stream'] }
+    assert_equal %w[interactor_stdout interactor_stderr], streams
+
+    names = []
+    stub_gcs(:get_judge_output, ->(name) { names << name; "ok\n" }) do
+      get_output(result, 'interactor_stdout')
+    end
+    assert_response :success
+    assert_equal "ok\n", response.body
+    assert_equal ['1/01JTOKEN/1/interactor_stdout'], names
+  end
+
   # 提出して、作られた提出を返す
   def submit_and_fetch(problem, **query)
     stub_gcs(:upload_source, ->(*) {}) do

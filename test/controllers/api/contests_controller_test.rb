@@ -263,10 +263,10 @@ class Api::ContestsControllerTest < ActionDispatch::IntegrationTest
     assert_nil submission.point
   end
 
-  def create_rejudge_submission(problem, status: 'AC')
+  def create_rejudge_submission(problem, status: 'AC', lang: 'cpp')
     submission = Submission.create!(
       user: @member, problem: problem, path: '/submissions/rejudge', status: status,
-      point: 100, execution_time: 10, execution_memory: 10, lang: 'cpp', public: true
+      point: 100, execution_time: 10, execution_memory: 10, lang: lang, public: true
     )
     TestcaseResult.create!(
       submission: submission, testcase: testcases(:one), status: 'AC', score: 100,
@@ -366,6 +366,38 @@ class Api::ContestsControllerTest < ActionDispatch::IntegrationTest
     five = Array.new(5) { create_rejudge_submission(@writer_problem) }.map(&:id)
 
     assert_equal count_queries.call(two), count_queries.call(five)
+  end
+
+  # --- インタラクティブ問題（S12） ---
+
+  test "rejudge returns 422 and changes nothing when a legacy submission to an interactive problem is included" do
+    @writer_problem.update_columns(judge_type: 'interactive', interactor_path: 'interactor_sources/x')
+    current = create_rejudge_submission(@writer_problem, lang: 'cpp23')
+    legacy = create_rejudge_submission(@writer_problem, lang: 'cpp23_gcc:12.2.0')
+
+    sign_in_as @admin
+    with_judge_languages('both') do
+      post api_contest_rejudge_url(contest_slug: @active_contest.slug), params: { submission_ids: [current.id, legacy.id] }
+    end
+    assert_response :unprocessable_content
+    assert_equal(
+      { 'error' => '旧ジャッジの言語の提出はインタラクティブ問題としてリジャッジできません。' }, response.parsed_body
+    )
+    assert_equal 'AC', current.reload.status
+    assert_equal 'AC', legacy.reload.status
+    assert_equal 2, TestcaseResult.where(submission_id: [current.id, legacy.id]).count
+  end
+
+  test "rejudge resets submissions to an interactive problem in a new language" do
+    @writer_problem.update_columns(judge_type: 'interactive', interactor_path: 'interactor_sources/x')
+    submission = create_rejudge_submission(@writer_problem, lang: 'cpp23')
+
+    sign_in_as @admin
+    with_judge_languages('both') do
+      post api_contest_rejudge_url(contest_slug: @active_contest.slug), params: { submission_ids: [submission.id] }
+    end
+    assert_response :no_content
+    assert_equal 'WR', submission.reload.status
   end
 
   test "rejudge returns 404 for an unknown contest" do

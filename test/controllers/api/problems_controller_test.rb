@@ -208,6 +208,130 @@ class Api::ProblemsControllerTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
   end
 
+  # --- judge_type（S12） ---
+
+  test "update sets judge_type without an interactor" do
+    sign_in_as @writer
+    patch api_problem_url(id: @writer_problem.id), params: { problem: { judge_type: 'interactive' } }, as: :json
+    assert_response :success
+    assert_equal 'interactive', @writer_problem.reload.judge_type
+    assert_equal 'interactive', JSON.parse(response.body)['judge_type']
+
+    patch api_problem_url(id: @writer_problem.id), params: { problem: { judge_type: 'batch' } }, as: :json
+    assert_response :success
+    assert_equal 'batch', @writer_problem.reload.judge_type
+  end
+
+  test "update returns 422 for an unknown judge_type" do
+    sign_in_as @writer
+    patch api_problem_url(id: @writer_problem.id), params: { problem: { judge_type: 'special' } }, as: :json
+    assert_response :unprocessable_entity
+    assert JSON.parse(response.body).dig('details', 'judge_type').present?
+    assert_equal 'batch', @writer_problem.reload.judge_type
+  end
+
+  test "show returns judge_type and interactor_path" do
+    sign_in_as @writer
+    get api_problem_url(id: @writer_problem.id)
+    body = JSON.parse(response.body)
+    assert_equal 'batch', body['judge_type']
+    assert body.key?('interactor_path')
+    assert_nil body['interactor_path']
+
+    @writer_problem.update_columns(judge_type: 'interactive', interactor_path: 'interactor_sources/x')
+    get api_problem_url(id: @writer_problem.id)
+    body = JSON.parse(response.body)
+    assert_equal 'interactive', body['judge_type']
+    assert_equal 'interactor_sources/x', body['interactor_path']
+  end
+
+  # --- download_interactor / update_interactor（S12） ---
+
+  # Utils::GoogleCloudStorageClient の特異メソッドを一時的に差し替える
+  def stub_gcs(name, impl)
+    client = Utils::GoogleCloudStorageClient
+    original = client.method(name)
+    client.define_singleton_method(name, impl)
+    yield
+  ensure
+    client.define_singleton_method(name, original)
+  end
+
+  def interactor_file
+    Rack::Test::UploadedFile.new(StringIO.new('#include "testlib.h"'), 'text/x-c', original_filename: 'interactor.cpp')
+  end
+
+  test "update_interactor returns 401 when not authenticated" do
+    post api_problem_interactor_url(problem_id: @writer_problem.id), params: { file: interactor_file }
+    assert_response :unauthorized
+  end
+
+  test "update_interactor returns 403 for a writer who does not own the problem" do
+    sign_in_as @writer
+    stub_gcs(:upload_source, ->(*) { flunk 'アップロードしてはいけない' }) do
+      post api_problem_interactor_url(problem_id: @admin_problem.id), params: { file: interactor_file }
+    end
+    assert_response :forbidden
+  end
+
+  test "update_interactor returns 422 without a file" do
+    sign_in_as @writer
+    stub_gcs(:upload_source, ->(*) { flunk 'アップロードしてはいけない' }) do
+      post api_problem_interactor_url(problem_id: @writer_problem.id)
+    end
+    assert_response :unprocessable_content
+    assert_equal 'ファイルを選択してください。', JSON.parse(response.body)['error']
+    assert_nil @writer_problem.reload.interactor_path
+  end
+
+  test "update_interactor uploads the source and stores its path" do
+    @writer_problem.update_columns(uuid: 'problem-uuid')
+    sign_in_as @writer
+    uploaded = []
+    stub_gcs(:upload_source, ->(name, content) { uploaded << [name, content] }) do
+      post api_problem_interactor_url(problem_id: @writer_problem.id), params: { file: interactor_file }
+    end
+    assert_response :no_content
+    assert_equal [['interactor_sources/problem-uuid', '#include "testlib.h"']], uploaded
+    assert_equal 'interactor_sources/problem-uuid', @writer_problem.reload.interactor_path
+  end
+
+  test "download_interactor returns 401 when not authenticated" do
+    get api_problem_interactor_url(problem_id: @writer_problem.id)
+    assert_response :unauthorized
+  end
+
+  test "download_interactor returns 403 for a writer who does not own the problem" do
+    @admin_problem.update_columns(interactor_path: 'interactor_sources/x')
+    sign_in_as @writer
+    get api_problem_interactor_url(problem_id: @admin_problem.id)
+    assert_response :forbidden
+  end
+
+  test "download_interactor returns 404 without an interactor" do
+    sign_in_as @writer
+    stub_gcs(:get_source, ->(*) { flunk 'GCS を見ない' }) do
+      [nil, ''].each do |path|
+        @writer_problem.update_columns(interactor_path: path)
+        get api_problem_interactor_url(problem_id: @writer_problem.id)
+        assert_response :not_found
+      end
+    end
+  end
+
+  test "download_interactor returns the source to the writer" do
+    @writer_problem.update_columns(interactor_path: 'interactor_sources/problem-uuid')
+    sign_in_as @writer
+    paths = []
+    stub_gcs(:get_source, ->(path) { paths << path; 'int main(){}' }) do
+      get api_problem_interactor_url(problem_id: @writer_problem.id)
+    end
+    assert_response :success
+    assert_equal 'int main(){}', response.body
+    assert_equal 'text/x-c', response.media_type
+    assert_equal ['interactor_sources/problem-uuid'], paths
+  end
+
   private
 
   def valid_problem_params

@@ -34,6 +34,14 @@ class Api::ProblemPolicy < Api::ApplicationPolicy
     update?
   end
 
+  def download_interactor?
+    update?
+  end
+
+  def update_interactor?
+    update?
+  end
+
   # testcases#* / testcase_sets#*
   def manage_testcases?
     return false unless signed_in?

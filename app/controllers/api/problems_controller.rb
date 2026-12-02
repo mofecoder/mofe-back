@@ -82,6 +82,40 @@ class Api::ProblemsController < Api::ApplicationController
     problem.save
   end
 
+  # GET /problems/1/interactor
+  def download_interactor
+    problem = Problem.find(params[:problem_id])
+    authorize [:api, problem], :download_interactor?
+
+    unless problem.interactor?
+      render_404
+      return
+    end
+
+    interactor_data = Utils::GoogleCloudStorageClient::get_source(problem.interactor_path)
+
+    send_data(interactor_data, type: 'text/x-c')
+  end
+
+  # POST /problems/1/interactor（multipart の file に interactor のソース）
+  def update_interactor
+    problem = Problem.find(params[:problem_id])
+    authorize [:api, problem], :update_interactor?
+
+    # @type [ActionDispatch::Http::UploadedFile, nil]
+    file = params[:file]
+    unless file.respond_to?(:read)
+      render_api_error('ファイルを選択してください。', status: :unprocessable_content)
+      return
+    end
+
+    path = "interactor_sources/#{problem.uuid}"
+    Utils::GoogleCloudStorageClient::upload_source(path, file.read)
+    problem.update!(interactor_path: path)
+
+    head :no_content
+  end
+
   private
 
   # Only allow a trusted parameter "white list" through.
@@ -89,7 +123,7 @@ class Api::ProblemsController < Api::ApplicationController
     params.require(:problem)
           .permit(:name, :difficulty, :execution_time_limit, :statement,
                   :constraints, :partial_scores, :input_format, :output_format,
-                  :submission_limit_1, :submission_limit_2, :tle_knockout)
+                  :submission_limit_1, :submission_limit_2, :tle_knockout, :judge_type)
   end
 
   def problem_params

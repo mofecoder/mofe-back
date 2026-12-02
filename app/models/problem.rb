@@ -1,4 +1,7 @@
 class Problem < ApplicationRecord
+  # 判定方式。interactive は提出と interactor をパイプでつないで判定する（S12）
+  JUDGE_TYPES = %w[batch interactive].freeze
+
   belongs_to :contest, optional: true
   belongs_to :writer_user, class_name: 'User'
   has_many :testcases
@@ -11,6 +14,7 @@ class Problem < ApplicationRecord
   validates :slug, uniqueness: true, allow_nil: true
   validates :submission_limit_1, presence: true, numericality: { only_integer: true, greater_than: 0 }
   validates :submission_limit_2, presence: true, numericality: { only_integer: true, greater_than: 0 }
+  validates :judge_type, inclusion: { in: JUDGE_TYPES }
 
   attribute :uuid, default: -> { SecureRandom.uuid }
   attribute :checker_path, default: 'checker_sources/wcmp.cpp'
@@ -71,6 +75,15 @@ class Problem < ApplicationRecord
     return tle_knockout unless tle_knockout.nil?
 
     testcase_sets.all?(&:aggregate_type_all?)
+  end
+
+  def interactive?
+    judge_type == 'interactive'
+  end
+
+  # interactor が設定されているか（worker と同じく、NULL と空文字は「無い」）
+  def interactor?
+    interactor_path.present?
   end
 
   private

@@ -148,7 +148,7 @@ class Api::SubmissionPolicyTest < ActiveSupport::TestCase
 
   # --- output_streams（デバッグ提出の出力。S7b） ---
 
-  ALL_STREAMS = %w[user_stdout user_stderr checker_stdout checker_stderr].freeze
+  ALL_STREAMS = %w[user_stdout user_stderr checker_stdout checker_stderr interactor_stdout interactor_stderr].freeze
 
   test "output_streams is empty for a normal submission even for the writer" do
     assert_empty Api::SubmissionPolicy.new(@writer, @writer_submission).output_streams

@@ -30,7 +30,8 @@ class ProblemBlueprint < Blueprinter::Base
     fields :slug, :execution_time_limit,
            :submission_limit_1, :submission_limit_2,
            :statement, :constraints, :partial_scores,
-           :input_format, :output_format, :checker_path, :samples
+           :input_format, :output_format, :checker_path, :samples,
+           :judge_type, :interactor_path
 
     field :testers, preload: { tester_relations: :user } do |problem|
       problem.testers.map(&:name)
