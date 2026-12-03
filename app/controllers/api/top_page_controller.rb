@@ -19,7 +19,13 @@ class Api::TopPageController < Api::ApplicationController
     future = contests.where('`start_at` > ?', now).where(permanent: false).order(:start_at)
     past = contests.where('`end_at` <= ?', now).where(permanent: false).order(end_at: :desc).limit(10)
 
-    (during + future + past).to_a[0, 10]
+    recent = (during + future + past).first(10)
+    return recent unless current_user
+
+    involved = current_user.involved_contests.select(*fields)
+                           .where.not(slug: recent.map(&:slug))
+                           .order(start_at: :desc, id: :desc)
+    recent + involved.to_a
   end
 
   def creating

@@ -35,12 +35,42 @@ class Api::ContestsControllerTest < ActionDispatch::IntegrationTest
     assert_includes body['past'].map { |c| c['slug'] }, @ended_contest.slug
   end
 
-  test "index hides private contests from non-admins" do
+  test "index hides private contests from anonymous users" do
     @active_contest.update!(kind: 'private')
 
     get api_contests_url
     assert_response :success
     assert_not_includes JSON.parse(response.body)['in_progress'].map { |c| c['slug'] }, @active_contest.slug
+  end
+
+  test "index shows private contests that the user writes, tests or administers" do
+    @active_contest.update!(kind: 'private')
+    @ended_contest.update!(kind: 'private')
+    sign_in_as @writer
+    get api_contests_url
+    assert_response :success
+    body = JSON.parse(response.body)
+    assert_includes body['in_progress'].pluck('slug'), @active_contest.slug
+    assert_not_includes body['past'].pluck('slug'), @ended_contest.slug
+
+    @member.contest_admins.create!(contest: @ended_contest)
+    tester = @member.tester_relations.create!(problem: @writer_problem, approved: false)
+    sign_in_as @member
+    get api_contests_url
+    assert_response :success
+    body = JSON.parse(response.body)
+    assert_not_includes body['in_progress'].pluck('slug'), @active_contest.slug
+    assert_includes body['past'].pluck('slug'), @ended_contest.slug
+
+    tester.update!(approved: true)
+    get api_contests_url
+    assert_response :success
+    assert_includes JSON.parse(response.body)['in_progress'].pluck('slug'), @active_contest.slug
+
+    tester.discard!
+    get api_contests_url
+    assert_response :success
+    assert_not_includes JSON.parse(response.body)['in_progress'].pluck('slug'), @active_contest.slug
   end
 
   test "index shows private contests to admins" do

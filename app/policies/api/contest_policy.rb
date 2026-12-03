@@ -173,7 +173,12 @@ class Api::ContestPolicy < Api::ApplicationPolicy
 
   class Scope < Api::ApplicationPolicy::Scope
     def resolve
-      admin? ? scope.all : scope.where.not(kind: 'private')
+      return scope.all if admin?
+
+      public_contests = scope.where.not(kind: 'private')
+      return public_contests unless user
+
+      public_contests.or(scope.where(id: user.involved_contests.select(:id)))
     end
   end
 end
