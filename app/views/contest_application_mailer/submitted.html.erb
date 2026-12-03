@@ -1,0 +1,9 @@
+<p>コンテスト開催の申請が届きました。</p>
+
+<ul>
+  <li>コンテスト名: <%= @application.name %></li>
+  <li>申請者: <%= @application.user.name %></li>
+  <li>開催日時: <%= l(@application.start_at, format: :long) %> 〜 <%= l(@application.end_at, format: :long) %></li>
+</ul>
+
+<p><a href="<%= Rails.configuration.x.frontend_url %>/manage/contests/applications/<%= @application.id %>">申請を確認する</a></p>

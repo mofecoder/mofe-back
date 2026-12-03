@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_000500) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_000600) do
   create_table "__diesel_schema_migrations", primary_key: "version", id: { type: :string, limit: 50 }, charset: "utf8mb3", force: :cascade do |t|
     t.timestamp "run_on", default: -> { "CURRENT_TIMESTAMP" }, null: false
   end
@@ -96,6 +96,42 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_000500) do
     t.datetime "deleted_at"
     t.index ["contest_id"], name: "index_contest_admins_on_contest_id"
     t.index ["user_id"], name: "index_contest_admins_on_user_id"
+  end
+
+  create_table "contest_application_admins", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
+    t.bigint "contest_application_id", null: false
+    t.bigint "user_id", null: false
+    t.datetime "deleted_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["contest_application_id", "user_id"], name: "index_contest_application_admins_on_application_and_user", unique: true
+    t.index ["contest_application_id"], name: "index_contest_application_admins_on_contest_application_id"
+    t.index ["user_id"], name: "index_contest_application_admins_on_user_id"
+  end
+
+  create_table "contest_applications", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "name", null: false
+    t.string "slug", null: false
+    t.string "description", limit: 4096
+    t.string "kind", default: "normal", null: false
+    t.integer "standings_mode", default: 1, null: false
+    t.integer "penalty_time", default: 0, null: false
+    t.datetime "start_at", null: false
+    t.datetime "end_at", null: false
+    t.text "message"
+    t.string "status", default: "pending", null: false
+    t.bigint "reviewer_id"
+    t.datetime "reviewed_at"
+    t.text "review_comment"
+    t.bigint "contest_id"
+    t.datetime "deleted_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["contest_id"], name: "index_contest_applications_on_contest_id"
+    t.index ["reviewer_id"], name: "index_contest_applications_on_reviewer_id"
+    t.index ["status"], name: "index_contest_applications_on_status"
+    t.index ["user_id"], name: "index_contest_applications_on_user_id"
   end
 
   create_table "contests", charset: "utf8mb3", force: :cascade do |t|
@@ -351,6 +387,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_000500) do
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "contest_admins", "contests"
   add_foreign_key "contest_admins", "users"
+  add_foreign_key "contest_application_admins", "contest_applications"
+  add_foreign_key "contest_application_admins", "users"
+  add_foreign_key "contest_applications", "contests"
+  add_foreign_key "contest_applications", "users"
+  add_foreign_key "contest_applications", "users", column: "reviewer_id"
   add_foreign_key "problems", "contests"
   add_foreign_key "problems", "users", column: "writer_user_id"
   add_foreign_key "submissions", "problems"

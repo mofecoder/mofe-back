@@ -1,0 +1,10 @@
+<p><%= @application.user.name %> さん</p>
+
+<p>コンテスト「<%= @application.name %>」の開催の申請が承認されました。コンテストの管理者として、問題の追加などができます。</p>
+
+<p><a href="<%= Rails.configuration.x.frontend_url %>/manage/contests/<%= @application.slug %>">コンテストの管理画面を開く</a></p>
+
+<% if @application.review_comment.present? %>
+<p>運営からのコメント:</p>
+<p><%= simple_format(h(@application.review_comment)) %></p>
+<% end %>

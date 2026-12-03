@@ -99,6 +99,12 @@ Rails.application.routes.draw do
 
   namespace :v4 do
     resources :problems
+    resources :contest_applications, only: %i[index show create destroy] do
+      member do
+        post :approve
+        post :reject
+      end
+    end
     resources :contests, param: :slug, only: [] do
       resources :editorials, only: :index
     end

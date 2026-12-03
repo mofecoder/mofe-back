@@ -103,4 +103,16 @@ class ContestTest < ActiveSupport::TestCase
     contest.freeze_minutes = 60
     assert contest.valid?
   end
+
+  test "slug must be present and unique" do
+    contest = contests(:active_contest).dup
+    contest.slug = contests(:ended_contest).slug
+    assert_not contest.valid?
+
+    contest.slug = ''
+    assert_not contest.valid?
+
+    contest.slug = 'brand-new-contest'
+    assert contest.valid?
+  end
 end
