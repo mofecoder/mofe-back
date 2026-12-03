@@ -165,6 +165,11 @@ class Api::ContestsController < Api::ApplicationController
       return
     end
 
+    if submissions.any? { |submission| submission.problem.interactive? && !submission.problem.interactor? }
+      render_api_error('interactor が設定されていない問題の提出はリジャッジできません。', status: :unprocessable_content)
+      return
+    end
+
     submission_ids = submissions.map(&:id)
     ActiveRecord::Base.transaction do
       TestcaseResult.where(submission_id: submission_ids).delete_all

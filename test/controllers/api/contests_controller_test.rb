@@ -412,6 +412,21 @@ class Api::ContestsControllerTest < ActionDispatch::IntegrationTest
     assert_equal 2, TestcaseResult.where(submission_id: [current.id, legacy.id]).count
   end
 
+  test "rejudge returns 422 and changes nothing when an interactive problem has no interactor" do
+    @writer_problem.update_columns(judge_type: 'interactive', interactor_path: nil)
+    submission = create_rejudge_submission(@writer_problem, lang: 'cpp23')
+
+    sign_in_as @admin
+    with_judge_languages('both') do
+      assert_no_difference -> { TestcaseResult.where(submission_id: submission.id).count } do
+        post api_contest_rejudge_url(contest_slug: @active_contest.slug), params: { submission_ids: [submission.id] }
+      end
+    end
+    assert_response :unprocessable_content
+    assert_equal 'interactor が設定されていない問題の提出はリジャッジできません。', response.parsed_body['error']
+    assert_equal 'AC', submission.reload.status
+  end
+
   test "rejudge resets submissions to an interactive problem in a new language" do
     @writer_problem.update_columns(judge_type: 'interactive', interactor_path: 'interactor_sources/x')
     submission = create_rejudge_submission(@writer_problem, lang: 'cpp23')
