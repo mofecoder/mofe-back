@@ -54,9 +54,11 @@ class Api::ProblemsController < Api::ApplicationController
     problem = Problem.find(params[:problem_id])
     authorize [:api, problem], :download_checker?
 
-    checker_data = Utils::GoogleCloudStorageClient::get_source(problem.checker_path)
+    checker_data = Utils::GoogleCloudStorageClient.get_source(problem.checker_path).read
 
     send_data(checker_data, type: 'text/x-c')
+  rescue Google::Cloud::NotFoundError
+    render_404
   end
 
   def update_checker
@@ -92,9 +94,11 @@ class Api::ProblemsController < Api::ApplicationController
       return
     end
 
-    interactor_data = Utils::GoogleCloudStorageClient::get_source(problem.interactor_path)
+    interactor_data = Utils::GoogleCloudStorageClient.get_source(problem.interactor_path).read
 
     send_data(interactor_data, type: 'text/x-c')
+  rescue Google::Cloud::NotFoundError
+    render_404
   end
 
   # POST /problems/1/interactor（multipart の file に interactor のソース）

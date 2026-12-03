@@ -187,9 +187,17 @@ class Api::ProblemsControllerTest < ActionDispatch::IntegrationTest
   end
 
   # --- download_checker / update_checker ---
-  #
-  # 成功パスは Google Cloud Storage にアクセスするためテストしない。
-  # 権限チェックで早期リターンするケースのみを検証する。
+  test "download_checker returns the source to the writer" do
+    @writer_problem.update_columns(checker_path: 'checker_sources/problem-uuid')
+    sign_in_as @writer
+    paths = []
+    stub_gcs(:get_source, ->(path) { paths << path; StringIO.new('int main(){}') }) do
+      get api_problem_checker_url(problem_id: @writer_problem.id)
+    end
+    assert_response :success
+    assert_equal 'int main(){}', response.body
+    assert_equal ['checker_sources/problem-uuid'], paths
+  end
 
   test "download_checker returns 401 when not authenticated" do
     get api_problem_checker_url(problem_id: @writer_problem.id)
@@ -323,13 +331,22 @@ class Api::ProblemsControllerTest < ActionDispatch::IntegrationTest
     @writer_problem.update_columns(interactor_path: 'interactor_sources/problem-uuid')
     sign_in_as @writer
     paths = []
-    stub_gcs(:get_source, ->(path) { paths << path; 'int main(){}' }) do
+    stub_gcs(:get_source, ->(path) { paths << path; StringIO.new('int main(){}') }) do
       get api_problem_interactor_url(problem_id: @writer_problem.id)
     end
     assert_response :success
     assert_equal 'int main(){}', response.body
     assert_equal 'text/x-c', response.media_type
     assert_equal ['interactor_sources/problem-uuid'], paths
+  end
+
+  test "download_interactor returns 404 when the source is gone" do
+    @writer_problem.update_columns(interactor_path: 'interactor_sources/missing')
+    sign_in_as @writer
+    stub_gcs(:get_source, ->(*) { raise Google::Cloud::NotFoundError, 'gone' }) do
+      get api_problem_interactor_url(problem_id: @writer_problem.id)
+    end
+    assert_response :not_found
   end
 
   private

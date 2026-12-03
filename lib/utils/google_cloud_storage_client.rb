@@ -56,9 +56,12 @@ module Utils::GoogleCloudStorageClient
     nil
   end
 
-  # @return [String]
+  # @return [StringIO]
   def self.get_source(file_name)
-    @source_bucket.file(file_name).download
+    file = @source_bucket.file(file_name)
+    raise Google::Cloud::NotFoundError, 'Source object not found' if file.nil?
+
+    file.download
   end
 
   def self.upload_input(uuid, name, input_data)
