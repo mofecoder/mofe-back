@@ -84,7 +84,7 @@ class Api::ContestPolicy < Api::ApplicationPolicy
     admin?
   end
 
-  # manage/contests#index: 管理できるコンテストの一覧（コンテスト管理者でなければ空）
+  # manage/contests#index: 管理または問題の作成・テストを担当するコンテストの一覧
   def manage_index?
     signed_in?
   end

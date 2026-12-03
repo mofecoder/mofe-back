@@ -4,8 +4,14 @@ class Api::Manage::ContestsController < Api::ApplicationController
   def index
     authorize [:api, Contest], :manage_index?
 
-    contests = current_user.admin? ? Contest.all : Contest.where(id: current_user.contest_admins.select(:contest_id))
-    render json: contests.order(id: :desc).as_json(only: [:slug, :name, :kind, :start_at, :end_at])
+    admin = current_user.admin?
+    contests = admin ? Contest.all : current_user.involved_contests
+    administered_ids = current_user.administered_contests.ids.to_set unless admin
+    rows = contests.order(id: :desc).map do |contest|
+      contest.as_json(only: [:slug, :name, :kind, :start_at, :end_at])
+             .merge(can_edit: admin || administered_ids.include?(contest.id))
+    end
+    render json: rows
   end
 
   def show

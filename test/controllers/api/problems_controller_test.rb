@@ -36,6 +36,19 @@ class Api::ProblemsControllerTest < ActionDispatch::IntegrationTest
     assert_not_includes ids, @admin_problem.id
   end
 
+  test "index includes editable problems in contests administered by a member" do
+    @member.contest_admins.create!(contest: @writer_problem.contest)
+    sign_in_as @member
+
+    get api_problems_url
+    assert_response :success
+    assert_equal [@writer_problem.id], JSON.parse(response.body).pluck('id')
+
+    get api_problem_url(id: @writer_problem.id)
+    assert_response :success
+    assert_equal true, JSON.parse(response.body)['can_edit']
+  end
+
   test "index includes approved tested problems when requested and does not mark owned problems as tested" do
     @writer.tester_relations.create!(problem: @admin_problem, approved: true)
     @writer.tester_relations.create!(problem: @writer_problem, approved: true)

@@ -97,7 +97,11 @@ class Api::ProblemPolicy < Api::ApplicationPolicy
 
   class Scope < Api::ApplicationPolicy::Scope
     def resolve
-      admin? ? scope.all : scope.where(writer_user_id: user&.id)
+      return scope.none unless user
+      return scope.all if admin?
+
+      scope.where(writer_user_id: user.id)
+           .or(scope.where(contest_id: user.administered_contests.select(:id)))
     end
   end
 end
