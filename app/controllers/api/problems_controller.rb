@@ -5,9 +5,14 @@ class Api::ProblemsController < Api::ApplicationController
   def index
     authorize [:api, Problem]
 
-    problems = policy_scope([:api, Problem]).includes(:writer_user, :contest).order(id: :desc)
+    problems = policy_scope([:api, Problem])
+    tested_ids = []
+    if flag_param?(:include_tested)
+      tested_ids = current_user.tester_relations.where(approved: true).pluck(:problem_id)
+      problems = problems.or(Problem.where(id: tested_ids)) unless current_user.admin?
+    end
 
-    render json: problems
+    render json: problems.includes(:writer_user, :contest).order(id: :desc), tested_ids: tested_ids.to_set
   end
 
   # GET /problems/1

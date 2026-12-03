@@ -4,7 +4,11 @@ class ProblemDetailSerializer < UnsetProblemSerializer
              :constraints, :partial_scores,
              :input_format, :output_format, :checker_path, :samples, :testers,
              :tle_knockout, :tle_knockout_enabled,
-             :judge_type, :interactor_path, :editorial
+             :judge_type, :interactor_path, :editorial, :can_edit
+
+  def can_edit
+    Api::ProblemPolicy.new(scope, object).update?
+  end
 
   def contest
     object.contest && ContestSerializer.new(object.contest)

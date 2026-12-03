@@ -56,12 +56,16 @@ class Api::ProblemPolicyTest < ActiveSupport::TestCase
 
   # --- index? / create? ---
 
-  test "index? and create? permit admins and writers only" do
-    %i[index? create?].each do |query|
-      assert Api::ProblemPolicy.new(@admin, Problem).public_send(query), query
-      assert Api::ProblemPolicy.new(@writer, Problem).public_send(query), query
-      refute Api::ProblemPolicy.new(@member, Problem).public_send(query), query
+  test "index? permits signed-in users" do
+    [@admin, @writer, @member].each do |user|
+      assert Api::ProblemPolicy.new(user, Problem).index?
     end
+  end
+
+  test "create? permits admins and writers only" do
+    assert Api::ProblemPolicy.new(@admin, Problem).create?
+    assert Api::ProblemPolicy.new(@writer, Problem).create?
+    refute Api::ProblemPolicy.new(@member, Problem).create?
   end
 
   # --- show? ---

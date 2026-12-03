@@ -19,10 +19,11 @@ class Api::ProblemsControllerTest < ActionDispatch::IntegrationTest
     assert_response :unauthorized
   end
 
-  test "index returns 403 for a member" do
+  test "index returns an empty list for a member without problems" do
     sign_in_as @member
     get api_problems_url
-    assert_response :forbidden
+    assert_response :success
+    assert_empty JSON.parse(response.body)
   end
 
   test "index returns only the writer's own problems" do
@@ -35,14 +36,54 @@ class Api::ProblemsControllerTest < ActionDispatch::IntegrationTest
     assert_not_includes ids, @admin_problem.id
   end
 
-  test "index returns every problem for an admin" do
-    sign_in_as @admin
-    get api_problems_url
+  test "index includes approved tested problems when requested and does not mark owned problems as tested" do
+    @writer.tester_relations.create!(problem: @admin_problem, approved: true)
+    @writer.tester_relations.create!(problem: @writer_problem, approved: true)
+    sign_in_as @writer
+
+    get api_problems_url, params: { include_tested: 'true' }
     assert_response :success
 
-    ids = JSON.parse(response.body).map { |p| p['id'] }
-    assert_includes ids, @writer_problem.id
-    assert_includes ids, @admin_problem.id
+    rows = JSON.parse(response.body)
+    assert_equal [@standalone_problem.id, @admin_problem.id, @writer_problem.id], rows.pluck('id')
+    assert_equal [false, true, false], rows.pluck('tester')
+  end
+
+  test "index excludes tested problems when include_tested is missing or explicitly false" do
+    @writer.tester_relations.create!(problem: @admin_problem, approved: true)
+    sign_in_as @writer
+
+    [{}, { include_tested: 'false' }, { include_tested: '0' }].each do |query|
+      get api_problems_url, params: query
+      assert_response :success
+      rows = JSON.parse(response.body)
+      assert_equal [@standalone_problem.id, @writer_problem.id], rows.pluck('id')
+      assert_equal [false, false], rows.pluck('tester')
+    end
+  end
+
+  test "index returns only approved, kept tested problems for a member with include_tested" do
+    @member.tester_relations.create!(problem: @writer_problem, approved: true)
+    @member.tester_relations.create!(problem: @admin_problem, approved: false)
+    @member.tester_relations.create!(problem: @standalone_problem, approved: true).discard!
+    sign_in_as @member
+
+    get "#{api_problems_url}?include_tested"
+    assert_response :success
+    rows = JSON.parse(response.body)
+    assert_equal [@writer_problem.id], rows.pluck('id')
+    assert_equal [true], rows.pluck('tester')
+  end
+
+  test "index returns every problem for an admin even with include_tested" do
+    @admin.tester_relations.create!(problem: @writer_problem, approved: true)
+    sign_in_as @admin
+    get api_problems_url, params: { include_tested: 'true' }
+    assert_response :success
+
+    rows = JSON.parse(response.body)
+    assert_equal Problem.order(id: :desc).pluck(:id), rows.pluck('id')
+    assert_equal [@writer_problem.id], rows.select { |row| row['tester'] }.pluck('id')
   end
 
   # --- show ---
@@ -62,7 +103,9 @@ class Api::ProblemsControllerTest < ActionDispatch::IntegrationTest
     sign_in_as @writer
     get api_problem_url(id: @writer_problem.id)
     assert_response :success
-    assert_equal @writer_problem.id, JSON.parse(response.body)['id']
+    body = JSON.parse(response.body)
+    assert_equal @writer_problem.id, body['id']
+    assert_equal true, body['can_edit']
   end
 
   test "show returns 200 for an approved tester" do
@@ -71,6 +114,7 @@ class Api::ProblemsControllerTest < ActionDispatch::IntegrationTest
     sign_in_as @member
     get api_problem_url(id: @writer_problem.id)
     assert_response :success
+    assert_equal false, JSON.parse(response.body)['can_edit']
   end
 
   test "show returns 403 for a tester who is not approved yet" do

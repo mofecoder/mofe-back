@@ -3,13 +3,12 @@
 # 問題そのものに加え、問題に紐づくリソース（testcases / testcase_sets /
 # tester_relations / tasks#show）の認可もここに集約する。
 class Api::ProblemPolicy < Api::ApplicationPolicy
-  # problems#index / #create（旧 authenticate_writer!）
   def index?
-    admin? || writer?
+    signed_in?
   end
 
   def create?
-    index?
+    admin? || writer?
   end
 
   def show?

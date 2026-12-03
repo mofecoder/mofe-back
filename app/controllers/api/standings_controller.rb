@@ -23,14 +23,6 @@ class Api::StandingsController < Api::ApplicationController
 
   private
 
-  # クエリのフラグを判定する
-  # キーがあり、値が false / 0 以外なら true (値なしの ?exclude_open も true)
-  def flag_param?(key)
-    return false unless params.key?(key)
-
-    !%w[false 0].include?(params[key].to_s.downcase)
-  end
-
   # @param problems [Array<Hash>] Standings::Builder の problems
   def present_problems(contest, problems)
     visible = problem_name_visible(contest)
