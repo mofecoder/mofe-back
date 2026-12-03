@@ -45,6 +45,16 @@ class Api::SubmissionsControllerTest < ActionDispatch::IntegrationTest
     assert_equal 1, pagination['pages']
   end
 
+  test "index filters the current user's submissions by a single language group" do
+    python = create_submission(@member, @problem, lang: 'python')
+    create_submission(@writer, @problem, lang: 'pypy3')
+
+    sign_in_as @member
+    get api_contest_submissions_url(contest_slug: @contest.slug), params: { lang_group: 'python' }
+    assert_response :success
+    assert_equal [python.id], JSON.parse(response.body)['data'].map { |submission| submission['id'] }
+  end
+
   test "index returns 404 for an unknown contest" do
     sign_in_as @member
     get api_contest_submissions_url(contest_slug: 'no-such-contest')
@@ -126,6 +136,40 @@ class Api::SubmissionsControllerTest < ActionDispatch::IntegrationTest
   test "all filters by task slug with the new format" do
     assert_equal 2, all_submission_ids(task: [@problem.slug]).length
     assert_empty all_submission_ids(task: ['no-such-problem'])
+  end
+
+  test "all filters Python and PyPy keys and aliases as one group" do
+    expected = %w[python pypy3 python:3.12.4 pypy310:7.3.16].map do |lang|
+      create_submission(@member, @problem, lang: lang).id
+    end
+    create_submission(@member, @problem, lang: 'cpp23')
+
+    assert_equal expected.sort, all_submission_ids(lang_group: ['python']).sort
+  end
+
+  test "all accepts multiple language groups" do
+    python = create_submission(@member, @problem, lang: 'python')
+    cpp = create_submission(@member, @problem, lang: 'cpp23')
+
+    assert_equal [python.id, cpp.id].sort, all_submission_ids(lang_group: %w[python cpp]).sort
+  end
+
+  test "all returns no submissions for an unknown language group" do
+    assert_empty all_submission_ids(lang_group: ['unknown'])
+  end
+
+  test "all combines task and language group filters" do
+    python = create_submission(@member, @problem, lang: 'python')
+
+    assert_equal [python.id], all_submission_ids(task: [@problem.slug], lang_group: ['python'])
+    assert_empty all_submission_ids(task: ['no-such-problem'], lang_group: ['python'])
+  end
+
+  test "all filters language groups in the legacy options param" do
+    pypy = create_submission(@member, @problem, lang: 'pypy310:7.3.16')
+    options = { filter: [{ target: 'lang_group', value: ['python'] }] }.to_json
+
+    assert_equal [pypy.id], all_submission_ids(options: options)
   end
 
   test "all still accepts the legacy options param" do
@@ -293,10 +337,10 @@ class Api::SubmissionsControllerTest < ActionDispatch::IntegrationTest
     team
   end
 
-  def create_submission(user, problem, public: false)
+  def create_submission(user, problem, public: false, lang: 'cpp')
     Submission.create!(
       user: user, problem: problem, path: '/submissions/x',
-      status: 'AC', point: 100, lang: 'cpp', public: public
+      status: 'AC', point: 100, lang: lang, public: public
     )
   end
 
@@ -364,6 +408,19 @@ class Api::SubmissionsControllerTest < ActionDispatch::IntegrationTest
 
     names = JSON.parse(response.body)['data'].map { |s| s.dig('user', 'name') }
     assert_equal ['mate'], names
+  end
+
+  test "team filters teammates' submissions by language group" do
+    mate = create_user('mate')
+    create_team(@contest, @member, mate)
+    python = create_submission(mate, @problem, lang: 'python:3.12.4')
+    create_submission(mate, @problem, lang: 'cpp23')
+    create_submission(@writer, @problem, lang: 'pypy3')
+
+    sign_in_as @member
+    get team_api_contest_submissions_url(contest_slug: @contest.slug), params: { lang_group: ['python'] }
+    assert_response :success
+    assert_equal [python.id], JSON.parse(response.body)['data'].map { |submission| submission['id'] }
   end
 
   # --- show (teammate) ---

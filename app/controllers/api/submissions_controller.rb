@@ -342,6 +342,7 @@ class Api::SubmissionsController < Api::ApplicationController
     'user' => 'users.name',
     'task' => 'problems.slug',
     'status' => 'status',
+    'lang_group' => 'lang',
   }.freeze
 
   # @param submissions [ActiveRecord::Relation<Submission>]
@@ -352,7 +353,7 @@ class Api::SubmissionsController < Api::ApplicationController
       sort = (options_data['sort'] || []).map { |obj| [obj['target'], obj['desc'].present?] }
       filter = (options_data['filter'] || []).to_h { |obj| [obj['target'], obj['value']] }
     else
-      # 新形式: sort=-date,user&user=foo&task[]=A&status[]=AC
+      # 新形式: sort=-date,user&user=foo&task[]=A&status[]=AC&lang_group[]=python
       sort = parse_sort_param(params[:sort])
       filter = FILTER_TABLE.keys.filter_map do |target|
         value = params[target]
@@ -417,6 +418,7 @@ class Api::SubmissionsController < Api::ApplicationController
       column = FILTER_TABLE[target]
       next if column.nil? || value.blank?
 
+      value = Language.langs_for_groups(value) if target == 'lang_group'
       submissions = submissions.where(column => value)
     end
     submissions

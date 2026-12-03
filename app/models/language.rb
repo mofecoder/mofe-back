@@ -2,7 +2,7 @@
 
 # 提出できる言語（config/languages.json。config/initializers/languages.rb で読み込む）。
 # 各要素は key、name、mime、active、legacy、libraries、aliases（{ lang, name, compile_command,
-# run_command, libraries } の配列）、compile_command、run_command を持つ Hash。alias の
+# run_command, libraries } の配列）、compile_command、run_command、group、group_name を持つ Hash。alias の
 # compile_command、run_command、libraries は旧ジャッジのもので、旧ジャッジの項目に出す。
 #
 # 新旧のジャッジを並べて動かすあいだは、MOFE_JUDGE_LANGUAGES で出す言語を選ぶ。
@@ -30,6 +30,28 @@ class Language
       Rails.application.config.x.judge_languages
     end
 
+    def groups
+      Rails.application.config.x.language_groups.map { |key, group| { key: key, name: group.fetch('name') } }
+    end
+
+    def group_of(key)
+      group_key, group = Rails.application.config.x.language_groups.find do |_, config|
+        config.fetch('languages').include?(key)
+      end
+      { key: group_key, name: group.fetch('name') } if group
+    end
+
+    def langs_for_groups(keys)
+      groups = Rails.application.config.x.language_groups
+      language_keys = Array(keys).filter_map { |key| groups[key]&.fetch('languages') }.flatten.to_set
+      Rails.application.config.x.languages.flat_map do |language|
+        key = language.fetch('key')
+        next [] unless language_keys.include?(key)
+
+        [key, *language.fetch('aliases').map { |entry| entry.fetch('lang') }]
+      end.uniq
+    end
+
     # MOFE_JUDGE_LANGUAGES の値を確かめる（空ならデフォルト）。不正なら起動を止める。
     def parse_mode(value)
       return DEFAULT_MODE if value.blank?
@@ -43,17 +65,23 @@ class Language
       raise ArgumentError, "unknown mode: #{mode.inspect}" unless MODES.include?(mode)
 
       current = languages.map do |l|
-        l.merge('legacy' => false, 'active' => l['active'] && mode != 'old').freeze
+        group = group_of(l['key'])
+        l.merge(
+          'legacy' => false, 'active' => l['active'] && mode != 'old',
+          'group' => group&.fetch(:key), 'group_name' => group&.fetch(:name),
+        ).freeze
       end
       return current.freeze if mode == 'new'
 
       prefix = mode == 'both' ? LEGACY_PREFIX : ''
       legacy = languages.select { |l| l['active'] }.flat_map do |l|
+        group = group_of(l['key'])
         l['aliases'].map do |a|
           {
             'key' => a['lang'], 'name' => prefix + a['name'], 'mime' => l['mime'],
             'active' => true, 'legacy' => true, 'libraries' => a['libraries'].to_s, 'aliases' => [],
             'compile_command' => a['compile_command'], 'run_command' => a['run_command'],
+            'group' => group&.fetch(:key), 'group_name' => group&.fetch(:name),
           }.freeze
         end
       end

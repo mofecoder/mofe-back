@@ -1,0 +1,67 @@
+cpp:
+  name: C++
+  languages: [cpp23, cpp20, cpp23_clang, 'cpp17_gcc:10.2.0', 'cpp17-acl_gcc:10.2.0', 'cpp20_gcc:10.2.0',
+              cpp17_gcc10, cpp20_gcc10, cpp17_gcc10_acl, cpp17_gcc7]
+c:
+  name: C
+  languages: [c17, c17_clang, 'c17_gcc:10.2.0', c17_gcc10, c11_gcc7]
+fortran:
+  name: Fortran
+  languages: [fortran, 'fortran:10.2.0']
+python:
+  name: Python
+  languages: [python, pypy3, 'python:3.11.4', 'pypy310:7.3.12', 'python:3.9.0', 'pypy3:7.3.3', python38, python36]
+java:
+  name: Java
+  languages: [java, 'java:17.0.7', 'java:11.0.9', java11]
+kotlin:
+  name: Kotlin
+  languages: [kotlin, 'kotlin:1.9.0', 'kotlin:1.4.10']
+go:
+  name: Go
+  languages: [go, 'go:1.20.6', 'go:1.15.5', go_115, go_114]
+csharp:
+  name: C#
+  languages: [csharp, 'cs_dotnet:7.0', 'cs_dotnet:5.0', 'cs_mono:6.12.0.90', cs_dotnet31, cs_mono6]
+rust:
+  name: Rust
+  languages: [rust, 'rust:1.71.0', 'rust:1.48.0']
+swift:
+  name: Swift
+  languages: [swift]
+zig:
+  name: Zig
+  languages: [zig]
+ruby:
+  name: Ruby
+  languages: [ruby, 'ruby:3.2.2', 'ruby:2.7.2']
+php:
+  name: PHP
+  languages: [php]
+javascript:
+  name: JavaScript
+  languages: [javascript]
+typescript:
+  name: TypeScript
+  languages: [typescript]
+nim:
+  name: Nim
+  languages: [nim, 'nim:1.6.14', 'nim:1.4.0']
+crystal:
+  name: Crystal
+  languages: [crystal, 'crystal:1.8.2', 'crystal:0.35.1']
+perl:
+  name: Perl
+  languages: [perl, 'perl:5.38.2', 'perl:5.30.0']
+raku:
+  name: Raku
+  languages: [raku, 'raku:2020.10']
+bash:
+  name: Bash
+  languages: [bash, 'bash:5.0.17']
+text:
+  name: Text
+  languages: [text, 'text_cat:8.32', 'text_cat:8.30']
+dc:
+  name: dc
+  languages: [dc]

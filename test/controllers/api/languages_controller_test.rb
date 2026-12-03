@@ -17,7 +17,8 @@ class Api::LanguagesControllerTest < ActionDispatch::IntegrationTest
     assert body.none? { |l| l['legacy'] }
 
     cpp = body.find { |l| l['key'] == 'cpp23' }
-    assert_equal %w[active aliases compile_command key legacy libraries mime name run_command], cpp.keys.sort
+    assert_equal %w[active aliases compile_command group group_name key legacy libraries mime name run_command], cpp.keys.sort
+    assert_equal ['cpp', 'C++'], cpp.values_at('group', 'group_name')
     assert_equal [['cpp23_gcc:12.2.0', 'C++23 (g++ 12.2.0)']], cpp['aliases'].map { |a| a.values_at('lang', 'name') }
     assert_equal './Main', cpp['run_command']
     assert_equal true, cpp['active']
@@ -30,6 +31,7 @@ class Api::LanguagesControllerTest < ActionDispatch::IntegrationTest
     assert_equal 19, legacy.size
     assert_equal legacy, body.last(19)
     old = body.find { |l| l['key'] == 'cpp23_gcc:12.2.0' }
+    assert_equal ['cpp', 'C++'], old.values_at('group', 'group_name')
     assert_equal ['【旧】C++23 (g++ 12.2.0)', true, './Main.out'],
                  old.values_at('name', 'active', 'run_command')
     assert_includes old['compile_command'], 'g++-12 ./Main.cpp'

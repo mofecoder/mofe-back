@@ -31,6 +31,36 @@ class LanguageTest < ActiveSupport::TestCase
     assert_raises(ArgumentError) { Language.parse_mode('legacy') }
   end
 
+  test "every configured language belongs to exactly one group" do
+    config = Rails.application.config.x
+    language_keys = config.languages.map { |language| language.fetch('key') }
+    grouped_keys = config.language_groups.values.flat_map { |group| group.fetch('languages') }
+
+    assert_equal language_keys.tally, grouped_keys.tally
+  end
+
+  test "Python group includes both interpreters and their aliases in every mode" do
+    assert_includes Language.groups, { key: 'python', name: 'Python' }
+    assert_equal({ key: 'python', name: 'Python' }, Language.group_of('pypy3'))
+
+    Language::MODES.each do |mode|
+      with_judge_languages(mode) do
+        langs = Language.langs_for_groups(['python'])
+        assert_empty %w[python pypy3 python:3.12.4 pypy310:7.3.16 python36] - langs, mode
+        assert_not_includes langs, 'cpp23', mode
+      end
+    end
+  end
+
+  test "all languages have group metadata in every mode" do
+    groups = Language.groups.map { |group| group.values_at(:key, :name) }.to_set
+    Language::MODES.each do |mode|
+      with_judge_languages(mode) do
+        assert Language.all.all? { |language| groups.include?(language.values_at('group', 'group_name')) }, mode
+      end
+    end
+  end
+
   test "all follows the mode" do
     assert_equal 'C++23 (g++ 12.2.0)', Language.all.find { |l| l['key'] == 'cpp23_gcc:12.2.0' }['name']
     with_judge_languages('both') do
@@ -53,6 +83,7 @@ class LanguageTest < ActiveSupport::TestCase
       'active' => true, 'legacy' => true, 'libraries' => ACL_LINK, 'aliases' => [],
       'compile_command' => 'g++-12 ./Main.cpp -O2 -lm -std=gnu++2b -I/opt/ac-library -I/opt/testlib -o Main.out -DONLINE_JUDGE -Wall -Wextra',
       'run_command' => './Main.out',
+      'group' => 'cpp', 'group_name' => 'C++',
     }, cpp)
 
     # 旧ジャッジの Text はコンパイルしない
@@ -77,9 +108,10 @@ class LanguageTest < ActiveSupport::TestCase
     # 旧言語（active でない）は旧ジャッジでもジャッジできないので、旧ジャッジの項目にしない
     assert_equal false, all.find { |l| l['key'] == 'cpp17_gcc10' }['active']
     assert_equal false, all.find { |l| l['key'] == 'cpp17_gcc10' }['legacy']
-    # 新しい言語の項目はそのまま（legacy: false が付くだけ）
+    # 新しい言語の項目に legacy とグループの情報を付ける
     cpp = all.find { |l| l['key'] == 'cpp23' }
-    assert_equal Rails.application.config.x.languages.find { |l| l['key'] == 'cpp23' }.merge('legacy' => false), cpp
+    original = languages.find { |l| l['key'] == 'cpp23' }
+    assert_equal original.merge('legacy' => false, 'group' => 'cpp', 'group_name' => 'C++'), cpp
   end
 
   test "new has no items of the legacy judge" do

@@ -5,6 +5,10 @@
 Rails.application.config.x.languages =
   JSON.parse(Rails.root.join('config/languages.json').read).map(&:freeze).freeze
 
+# 絞り込みに使う言語グループ。languages.json の最上位の key を対応付ける。
+Rails.application.config.x.language_groups =
+  YAML.safe_load_file(Rails.root.join('config/language_groups.yml'), freeze: true)
+
 # 新旧のジャッジの並行運用で出す言語。old（デフォルト）/ both / new。app/models/language.rb を参照。
 # 不正な値なら起動しない（Language.parse_mode）。Language は autoload なので after_initialize で読む。
 Rails.application.config.after_initialize do
