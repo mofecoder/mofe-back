@@ -6,9 +6,14 @@ class V4::CodeTestsController < V4::ApplicationController
 
   # body: { code_test: { contest_slug, lang, source, stdin } }
   def create
-    permitted = params.fetch(:code_test, {}).permit(:contest_slug, :lang, :source, :stdin)
-    contest = Contest.find_by(slug: permitted[:contest_slug].to_s)
     authorize CodeTest
+    raw = params.fetch(:code_test, {})
+    unless raw.is_a?(ActionController::Parameters)
+      return render_api_error('リクエストの形式が正しくありません。', status: :bad_request)
+    end
+
+    permitted = raw.permit(:contest_slug, :lang, :source, :stdin)
+    contest = Contest.find_by(slug: permitted[:contest_slug].to_s)
     return render_404 if contest.nil?
 
     unless Language.code_testable?(permitted[:lang])
@@ -16,9 +21,17 @@ class V4::CodeTestsController < V4::ApplicationController
       return
     end
 
+    source = permitted[:source].to_s.dup.force_encoding(Encoding::UTF_8)
+    unless source.valid_encoding?
+      return render_api_error('ソースが UTF-8 ではありません。', status: :unprocessable_content)
+    end
+    if source.strip.empty?
+      return render_api_error('ソースが空です。', status: :unprocessable_content)
+    end
+
     code_test = current_user.code_tests.new(
       contest: contest, lang: permitted[:lang], standard_in: permitted[:stdin].to_s,
-      path: CodeTest.make_path, status: 'WJ', source_size: permitted[:source].to_s.bytesize
+      path: CodeTest.make_path, status: 'WJ', source_size: source.bytesize
     )
     return render_validation_error(code_test) unless code_test.valid?
 
@@ -26,7 +39,7 @@ class V4::CodeTestsController < V4::ApplicationController
     created = current_user.with_lock do
       next false if CodeTest.where(user: current_user).pending.exists?
 
-      Utils::GoogleCloudStorageClient.upload_source(code_test.path, permitted[:source].to_s)
+      Utils::GoogleCloudStorageClient.upload_source(code_test.path, source)
       code_test.save!
     end
 

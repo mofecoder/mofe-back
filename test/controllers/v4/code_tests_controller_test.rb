@@ -66,6 +66,36 @@ class V4::CodeTestsControllerTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
   end
 
+  test "create returns 422 and uploads nothing when the source is whitespace" do
+    sign_in_as @member
+    no_upload { with_judge_languages('both') { create_code_test(source: " \t\n") } }
+
+    assert_response :unprocessable_content
+    assert_equal 'ソースが空です。', json['error']
+  end
+
+  test "create returns 422 and uploads nothing when the parsed source bytes are invalid UTF-8" do
+    sign_in_as @member
+    # 不正な文字列は JSON にできないため、解析済みのリクエストにソースのバイト列を渡す
+    parsed_params = { 'code_test' => { 'contest_slug' => @contest.slug, 'lang' => 'cpp23', 'source' => "\xFF".b } }
+    no_upload do
+      with_judge_languages('both') do
+        post v4_code_tests_url, env: { 'action_dispatch.request.request_parameters' => parsed_params }
+      end
+    end
+
+    assert_response :unprocessable_content
+    assert_equal 'ソースが UTF-8 ではありません。', json['error']
+  end
+
+  test "create returns 400 when code_test is a scalar" do
+    sign_in_as @member
+    no_upload { post v4_code_tests_url, params: { code_test: 'abc' } }
+
+    assert_response :bad_request
+    assert_equal 'リクエストの形式が正しくありません。', json['error']
+  end
+
   test "create uploads the source and creates a WJ code test" do
     sign_in_as @member
     uploaded = []
