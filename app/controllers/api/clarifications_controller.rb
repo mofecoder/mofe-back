@@ -27,6 +27,12 @@ class Api::ClarificationsController < Api::ApplicationController
     clarification.question = create_params[:question]
     clarification.user_id = current_user.id
 
+    if create_params[:kind] == 'announcement'
+      authorize [:api, @contest], :create_announcement?
+      clarification.kind = :announcement
+      clarification.publish = true
+    end
+
     if create_params[:task]
       clarification.problem_id = @contest.problems.find_by!(slug: create_params[:task]).id
     end
@@ -49,10 +55,18 @@ class Api::ClarificationsController < Api::ApplicationController
     end
   end
 
+  def destroy
+    clarification = @contest.clarifications.find(params[:id])
+    authorize [:api, clarification]
+
+    clarification.discard
+    head :no_content
+  end
+
   private
 
   def create_params
-    params.require(:clarification).permit(:task, :question)
+    params.require(:clarification).permit(:task, :question, :kind)
   end
 
   def update_params

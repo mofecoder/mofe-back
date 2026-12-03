@@ -55,7 +55,7 @@ Rails.application.routes.draw do
       member do
         put 'set_task'
       end
-      resources :clarifications, only: [:index, :show, :create, :update]
+      resources :clarifications, only: [:index, :show, :create, :update, :destroy]
       resources :registrations, only: [:create] do
         collection do
           post 'team'

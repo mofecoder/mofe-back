@@ -212,4 +212,77 @@ class Api::ClarificationsControllerTest < ActionDispatch::IntegrationTest
           params: { clarification: { answer: 'Answer' } }
     assert_response :no_content
   end
+
+  def post_announcement(text = '重要なお知らせ')
+    post api_contest_clarifications_url(contest_slug: @contest.slug),
+         params: { clarification: { kind: 'announcement', question: text } }, as: :json
+  end
+
+  test "create announcement is published for everybody when posted by a contest admin" do
+    sign_in_as @admin
+
+    assert_difference -> { Clarification.kind_announcement.count }, 1 do
+      post_announcement
+    end
+    assert_response :created
+    created = Clarification.kind_announcement.last
+    assert created.publish
+    assert_equal @admin.id, created.user_id
+  end
+
+  test "create announcement is forbidden for members and writers" do
+    [@member, @writer].each do |user|
+      sign_in_as user
+      assert_no_difference -> { Clarification.count } do
+        post_announcement
+      end
+      assert_response :forbidden
+    end
+  end
+
+  test "create announcement allows a long text with emoji" do
+    sign_in_as @admin
+
+    post_announcement('😀' * 1000)
+
+    assert_response :created
+  end
+
+  test "create question still limits the text to 255 characters" do
+    sign_in_as @member
+
+    post api_contest_clarifications_url(contest_slug: @contest.slug),
+         params: { clarification: { question: 'a' * 256 } }, as: :json
+
+    assert_response :unprocessable_entity
+  end
+
+  test "index shows an announcement to anonymous users with its kind" do
+    sign_in_as @admin
+    post_announcement
+    sign_out_user
+
+    get api_contest_clarifications_url(contest_slug: @contest.slug)
+
+    announcement = JSON.parse(response.body).find { |c| c['kind'] == 'announcement' }
+    assert_equal '重要なお知らせ', announcement['question']
+  end
+
+  test "destroy discards a clarification for a contest admin" do
+    sign_in_as @admin
+
+    delete api_contest_clarification_url(contest_slug: @contest.slug, id: @published.id)
+
+    assert_response :no_content
+    assert_not Clarification.exists?(@published.id)
+  end
+
+  test "destroy is forbidden for a member" do
+    sign_in_as @member
+
+    delete api_contest_clarification_url(contest_slug: @contest.slug, id: @published.id)
+
+    assert_response :forbidden
+    assert Clarification.exists?(@published.id)
+  end
 end

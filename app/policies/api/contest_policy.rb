@@ -62,6 +62,11 @@ class Api::ContestPolicy < Api::ApplicationPolicy
     true
   end
 
+  # clarifications#create: お知らせを投稿してよいか
+  def create_announcement?
+    contest_admin?
+  end
+
   def register?
     signed_in?
   end

@@ -1,5 +1,5 @@
 class ClarificationSerializer < ActiveModel::Serializer
-  attributes :id, :user, :task, :question, :answer, :publish, :can_answer, :created_at, :updated_at
+  attributes :id, :kind, :user, :task, :question, :answer, :publish, :can_answer, :created_at, :updated_at
 
   def user
     object.user.name

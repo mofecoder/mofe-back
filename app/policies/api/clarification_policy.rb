@@ -10,7 +10,12 @@ class Api::ClarificationPolicy < Api::ApplicationPolicy
     signed_in?
   end
 
+  def destroy?
+    signed_in? && record.contest.admin?(user)
+  end
+
   def show?
+    return true if record.kind_announcement?
     return false unless signed_in?
     return true if record.contest.admin?(user)
     return false if record.problem.blank?

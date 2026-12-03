@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_000400) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_000500) do
   create_table "__diesel_schema_migrations", primary_key: "version", id: { type: :string, limit: 50 }, charset: "utf8mb3", force: :cascade do |t|
     t.timestamp "run_on", default: -> { "CURRENT_TIMESTAMP" }, null: false
   end
@@ -43,16 +43,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_000400) do
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
   end
 
-  create_table "clarifications", charset: "utf8mb3", force: :cascade do |t|
+  create_table "clarifications", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.bigint "contest_id", null: false
     t.bigint "problem_id"
     t.bigint "user_id", null: false
-    t.string "question", null: false
+    t.text "question", null: false
     t.string "answer"
     t.boolean "publish", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.datetime "deleted_at"
+    t.string "kind", default: "question", null: false
     t.index ["contest_id"], name: "index_clarifications_on_contest_id"
     t.index ["problem_id"], name: "index_clarifications_on_problem_id"
     t.index ["user_id"], name: "index_clarifications_on_user_id"
