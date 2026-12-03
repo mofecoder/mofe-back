@@ -186,7 +186,7 @@ class Api::ContestsController < Api::ApplicationController
   def contest_update_params
     params.require(:contest).permit(
       :name, :description, :kind, :standings_mode, :penalty_time, :start_at, :end_at, :editorial_url, :official_mode,
-      :allow_open_registration, :closed_password, :allow_team_registration
+      :allow_open_registration, :closed_password, :allow_team_registration, :freeze_minutes, :unfreeze_at
     )
   end
 

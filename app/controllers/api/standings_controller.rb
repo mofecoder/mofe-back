@@ -5,8 +5,12 @@ class Api::StandingsController < Api::ApplicationController
     authorize [:api, contest], :standings?
     show_problems = policy([:api, contest]).show_problems?
 
+    # frozen_view は、凍結されていない順位表を見られる人が凍結表示を確認するための指定
+    frozen = contest.frozen? &&
+             (!policy([:api, contest]).see_unfrozen_standings? || flag_param?(:frozen_view))
     data = Standings::Cache.fetch(
-      contest, exclude_open: flag_param?(:exclude_open), team_only: flag_param?(:team_only)
+      contest, exclude_open: flag_param?(:exclude_open), team_only: flag_param?(:team_only),
+               view: frozen ? :frozen : :full
     )
 
     problem_res = show_problems ? present_problems(contest, data[:problems]) : []
@@ -14,7 +18,7 @@ class Api::StandingsController < Api::ApplicationController
     res = res.map { |row| row.merge(problems: []) } unless show_problems
     res = sort_by_column(res, problem_res)
 
-    render json: { problems: problem_res, standings: res }
+    render json: { problems: problem_res, standings: res, frozen: frozen }
   end
 
   private

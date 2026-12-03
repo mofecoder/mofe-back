@@ -8,6 +8,8 @@ class Contest < ApplicationRecord
 
   validates :start_at, :end_at, presence: true
   validate :end_at_after_start_at
+  validates :freeze_minutes, numericality: { only_integer: true, greater_than_or_equal_to: 0 }, allow_nil: true
+  validate :freeze_within_contest
 
   def to_param
     slug
@@ -58,11 +60,39 @@ class Contest < ApplicationRecord
     end_at.past?
   end
 
+  def freeze_enabled?
+    freeze_minutes.to_i.positive?
+  end
+
+  # @return [Time, nil] 凍結が始まる時刻。凍結しないなら nil
+  def freeze_at
+    freeze_enabled? ? end_at - freeze_minutes.minutes : nil
+  end
+
+  # 凍結の開始から unfreeze_at まで（unfreeze_at が nil なら手動で解除するまで）が凍結中。
+  # @param at [Time]
+  def frozen?(at = Time.current)
+    return false unless freeze_enabled?
+
+    at >= freeze_at && (unfreeze_at.nil? || at < unfreeze_at)
+  end
+
+  # 終了後の結果（他の人の提出や解説）を公開してよいか。終了していて、凍結が解除されていること。
+  def results_public?
+    ended? && !frozen?
+  end
+
   private
 
   def end_at_after_start_at
     return if start_at.blank? || end_at.blank?
 
     errors.add(:end_at, :invalid) unless end_at > start_at
+  end
+
+  def freeze_within_contest
+    return if freeze_minutes.nil? || start_at.blank? || end_at.blank?
+
+    errors.add(:freeze_minutes, :invalid) if freeze_minutes.minutes > end_at - start_at
   end
 end

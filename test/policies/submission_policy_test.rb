@@ -34,4 +34,13 @@ class SubmissionPolicyTest < ActiveSupport::TestCase
     policy = SubmissionPolicy.new(@writer, @member_submission, @active_contest)
     assert policy.all?
   end
+
+  test "all? denies member on an ended contest while the standings are frozen" do
+    @ended_contest.update_columns(freeze_minutes: 60, unfreeze_at: nil)
+    policy = SubmissionPolicy.new(@member, @member_submission, @ended_contest)
+    refute policy.all?
+
+    @ended_contest.update_columns(unfreeze_at: Time.current)
+    assert SubmissionPolicy.new(@member, @member_submission, @ended_contest).all?
+  end
 end

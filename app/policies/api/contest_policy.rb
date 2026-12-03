@@ -105,7 +105,12 @@ class Api::ContestPolicy < Api::ApplicationPolicy
 
   # contests#show: 解説を出してよいか
   def show_editorial?
-    record.end_at.past? || contest_admin?
+    record.results_public? || contest_admin?
+  end
+
+  # standings#index: 凍結中でも、凍結されていない順位表を見てよいか
+  def see_unfrozen_standings?
+    signed_in? && record.writer_or_tester?(user)
   end
 
   # standings#index: 問題を出してよいか
@@ -145,7 +150,7 @@ class Api::ContestPolicy < Api::ApplicationPolicy
   private
 
   def build_visible_submission_problem_ids
-    return record.problems.pluck(:id) if record.end_at.past?
+    return record.problems.pluck(:id) if record.results_public?
     return [] unless signed_in? && record.writer_or_tester?(user)
     return record.problems.pluck(:id) if record.official_mode || contest_admin?
 

@@ -11,7 +11,7 @@ class SubmissionPolicy < ApplicationPolicy
   end
 
   def all?
-    return true if contest.ended?
+    return true if contest.results_public?
     contest.writer_or_tester?(@user)
   end
 
@@ -20,7 +20,7 @@ class SubmissionPolicy < ApplicationPolicy
       submission.user == @user ||
       submission.problem.writer_user == @user ||
       submission.problem.tester?(@user) ||
-      (submission.contest.ended? && submission.public?)
+      (submission.contest.results_public? && submission.public?)
   end
 
   def create?

@@ -17,7 +17,7 @@ module Standings
     module_function
 
     # @param contest [Contest]
-    # @param view [Symbol] 表示の種類 (:full は全部。凍結表示は別のキーにする)
+    # @param view [Symbol] :full / :frozen
     # @return [Hash] Standings::Builder#call の戻り値
     def fetch(contest, exclude_open: false, team_only: false, view: :full)
       key = [
@@ -26,7 +26,7 @@ module Standings
         fingerprint(contest)
       ]
       Rails.cache.fetch(key, expires_in: EXPIRES_IN, race_condition_ttl: RACE_CONDITION_TTL) do
-        Standings::Builder.new(contest, exclude_open: exclude_open, team_only: team_only).call
+        Standings::Builder.new(contest, exclude_open: exclude_open, team_only: team_only, view: view).call
       end
     end
 

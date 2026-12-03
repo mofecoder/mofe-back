@@ -53,4 +53,54 @@ class ContestTest < ActiveSupport::TestCase
 
     assert_equal [users(:member_user).id, other.id].sort, contest.teammate_user_ids(users(:member_user)).sort
   end
+
+  def freezing_contest(**attrs)
+    contests(:active_contest).tap do |contest|
+      contest.update_columns(start_at: 1.day.ago, end_at: 1.hour.from_now, **attrs)
+    end
+  end
+
+  test "frozen? is false without a freeze setting" do
+    assert_not freezing_contest(freeze_minutes: nil).frozen?
+    assert_not freezing_contest(freeze_minutes: 0).frozen?
+  end
+
+  test "frozen? is true from the freeze start until the contest is released manually" do
+    contest = freezing_contest(freeze_minutes: 90)
+
+    assert contest.frozen?
+    assert_not contest.frozen?(contest.freeze_at - 1.second)
+    assert contest.frozen?(contest.end_at + 1.day)
+  end
+
+  test "frozen? ends at unfreeze_at" do
+    contest = freezing_contest(freeze_minutes: 90, unfreeze_at: 5.minutes.ago)
+
+    assert_not contest.frozen?
+    assert contest.frozen?(10.minutes.ago)
+  end
+
+  test "results_public? needs the contest to be ended and not frozen" do
+    contest = freezing_contest(freeze_minutes: 90)
+    assert_not contest.results_public?
+
+    contest.update_columns(end_at: 1.minute.ago, unfreeze_at: nil)
+    assert_not contest.results_public?
+
+    contest.update_columns(unfreeze_at: Time.current)
+    assert contest.results_public?
+
+    contest.update_columns(freeze_minutes: nil, unfreeze_at: nil)
+    assert contest.results_public?
+  end
+
+  test "freeze_minutes must not exceed the contest length" do
+    contest = contests(:active_contest)
+    contest.freeze_minutes = 3 * 24 * 60
+    assert_not contest.valid?
+    contest.freeze_minutes = -1
+    assert_not contest.valid?
+    contest.freeze_minutes = 60
+    assert contest.valid?
+  end
 end

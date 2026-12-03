@@ -242,4 +242,68 @@ class Api::StandingsControllerTest < ActionDispatch::IntegrationTest
     assert_equal @member.name, names.first
   end
 
+  def freeze_with_late_submission
+    @contest.update_columns(end_at: 1.hour.from_now, freeze_minutes: 90)
+    time = 10.minutes.ago
+    submissions(:member_submission).update_columns(created_at: time, updated_at: time)
+    Registration.create!(user: @member, contest: @contest)
+  end
+
+  def standings_json(**params)
+    get api_contest_standings_url(contest_slug: @contest.slug, **params)
+    assert_response :success
+    JSON.parse(response.body)
+  end
+
+  test "index shows the frozen view to users and anonymous during the freeze" do
+    freeze_with_late_submission
+
+    body = standings_json
+    assert body['frozen']
+    assert_equal 0, body['standings'].first.dig('result', 'score')
+    assert_equal 1, body['standings'].first['problems'].first['frozen_count']
+
+    sign_in_as @member
+    body = standings_json
+    assert body['frozen']
+    assert_equal 0, body['standings'].first.dig('result', 'score')
+  end
+
+  test "index shows the unfrozen standings to the writer and the admin" do
+    freeze_with_late_submission
+
+    [@writer, @admin].each do |user|
+      sign_in_as user
+      body = standings_json
+      assert_not body['frozen']
+      assert_equal 100, body['standings'].first.dig('result', 'score')
+    end
+  end
+
+  test "index shows the frozen view to the admin with frozen_view" do
+    freeze_with_late_submission
+    sign_in_as @admin
+
+    body = standings_json(frozen_view: true)
+    assert body['frozen']
+    assert_equal 0, body['standings'].first.dig('result', 'score')
+  end
+
+  test "index ignores frozen_view when the standings are not frozen" do
+    @contest.update_columns(freeze_minutes: nil)
+    Registration.create!(user: @member, contest: @contest)
+
+    body = standings_json(frozen_view: true)
+    assert_not body['frozen']
+    assert_equal 100, body['standings'].first.dig('result', 'score')
+  end
+
+  test "index shows everything after the freeze is released" do
+    freeze_with_late_submission
+    @contest.update_columns(unfreeze_at: Time.current)
+
+    body = standings_json
+    assert_not body['frozen']
+    assert_equal 100, body['standings'].first.dig('result', 'score')
+  end
 end

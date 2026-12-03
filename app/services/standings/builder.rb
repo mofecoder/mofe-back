@@ -8,13 +8,19 @@
 #     standings: [{ user:, result: { score:, time:, penalty: }, problems: [...], rank: }]
 #   }
 # problems の name は常に本物の名前で、出してよいかどうかは呼び出し側が決める。
+#
+# view: :frozen では、凍結の開始 (Contest#freeze_at) より後の提出を結果に入れず、
+# 問題ごとの提出の数だけを frozen_count として返す。正誤や得点は漏らさない。
 module Standings
   class Builder
     # @param contest [Contest]
     # @param exclude_open [Boolean] オープン参加を除く
     # @param team_only [Boolean] チーム参加だけにする
-    def initialize(contest, exclude_open: false, team_only: false)
+    # @param view [Symbol] :full / :frozen
+    def initialize(contest, exclude_open: false, team_only: false, view: :full)
       @contest = contest
+      @cutoff = view == :frozen ? contest.freeze_at : nil
+      @frozen_counts = Hash.new(0)
       @exclude_open = exclude_open
       @team_only = team_only
       @penalty_time = contest.penalty_time
@@ -55,6 +61,7 @@ module Standings
         }
       end
 
+      add_frozen_counts(res, regs.keys, problems.keys)
       { problems: problem_res, standings: rank(res) }
     end
 
@@ -126,6 +133,11 @@ module Standings
 
         reg_id = user_to_reg[sub.user_id]
         next unless regs[reg_id]
+
+        if @cutoff && sub.created_at >= @cutoff
+          @frozen_counts[[reg_id, sub.problem_id]] += 1
+          next
+        end
 
         regs[reg_id] << sub
         if sub.status == 'AC' && first_ac[sub.problem_id][0].nil?
@@ -243,6 +255,18 @@ module Standings
       end
 
       [res, solved, trying]
+    end
+
+    # res は reg_ids の順、各行の problems は problem_ids の順に並んでいる前提で、セルに frozen_count を足す。
+    def add_frozen_counts(res, reg_ids, problem_ids)
+      return if @frozen_counts.empty?
+
+      res.zip(reg_ids).each do |row, reg_id|
+        row[:problems] = row[:problems].zip(problem_ids).map do |cell, problem_id|
+          count = @frozen_counts[[reg_id, problem_id]]
+          count.positive? ? cell.merge(frozen_count: count) : cell
+        end
+      end
     end
 
     # 得点の降順、同点なら時間の昇順に並べて、順位 (rank) を付ける

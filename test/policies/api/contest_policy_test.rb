@@ -238,4 +238,35 @@ class Api::ContestPolicyTest < ActiveSupport::TestCase
     assert Api::ContestPolicy.new(@member, @active_contest).team_submissions?
     refute Api::ContestPolicy.new(@member, @ended_contest).team_submissions?
   end
+
+  def frozen_ended_contest
+    @ended_contest.tap { |c| c.update_columns(freeze_minutes: 60, unfreeze_at: nil) }
+  end
+
+  test "show_editorial? is closed while the standings are frozen except for admins" do
+    contest = frozen_ended_contest
+
+    refute Api::ContestPolicy.new(@member, contest).show_editorial?
+    assert Api::ContestPolicy.new(@admin, contest).show_editorial?
+
+    contest.update_columns(unfreeze_at: Time.current)
+    assert Api::ContestPolicy.new(@member, contest).show_editorial?
+  end
+
+  test "visible_submission_problem_ids is empty for members while the standings are frozen" do
+    contest = frozen_ended_contest
+
+    assert_empty Api::ContestPolicy.new(@member, contest).visible_submission_problem_ids
+    assert_not_empty Api::ContestPolicy.new(@admin, contest).visible_submission_problem_ids
+
+    contest.update_columns(unfreeze_at: Time.current)
+    assert_not_empty Api::ContestPolicy.new(@member, contest).visible_submission_problem_ids
+  end
+
+  test "see_unfrozen_standings? is for writers, testers and admins" do
+    assert Api::ContestPolicy.new(@writer, @active_contest).see_unfrozen_standings?
+    assert Api::ContestPolicy.new(@admin, @active_contest).see_unfrozen_standings?
+    refute Api::ContestPolicy.new(@member, @active_contest).see_unfrozen_standings?
+    refute Api::ContestPolicy.new(nil, @active_contest).see_unfrozen_standings?
+  end
 end

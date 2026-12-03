@@ -4,7 +4,7 @@ class Api::SubmissionPolicy < Api::ApplicationPolicy
   def show?
     return true if signed_in? && (admin_or_writer? || record.user_id == user.id || teammate?)
 
-    record.problem.contest.end_at.past? && record.public
+    record.problem.contest.results_public? && record.public
   end
 
   def rejudge?

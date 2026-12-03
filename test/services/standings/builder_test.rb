@@ -89,4 +89,42 @@ class Standings::BuilderTest < ActiveSupport::TestCase
 
     assert_equal data, Marshal.load(Marshal.dump(data))
   end
+
+  def freeze_contest_with_submission_at(time)
+    @contest.update_columns(end_at: 1.hour.from_now, freeze_minutes: 90)
+    submissions(:member_submission).update_columns(created_at: time, updated_at: time)
+    register(@member)
+  end
+
+  test "frozen view keeps results before the freeze start" do
+    freeze_contest_with_submission_at(1.hour.ago)
+
+    data = build(view: :frozen)
+
+    row = data[:standings].first
+    assert_equal 100, row[:result][:score]
+    assert_nil row[:problems].first[:frozen_count]
+    assert_equal 1, data[:problems].first[:solved]
+  end
+
+  test "frozen view hides results after the freeze start and only counts them" do
+    freeze_contest_with_submission_at(10.minutes.ago)
+
+    data = build(view: :frozen)
+
+    row = data[:standings].first
+    assert_equal 0, row[:result][:score]
+    assert_equal({ frozen_count: 1 }, row[:problems].first)
+    assert_equal 0, data[:problems].first[:solved]
+    assert_equal 0, data[:problems].first[:tried]
+    assert_nil data[:problems].first[:first_accept]
+  end
+
+  test "full view is not affected by the freeze" do
+    freeze_contest_with_submission_at(10.minutes.ago)
+
+    row = build.fetch(:standings).first
+    assert_equal 100, row[:result][:score]
+    assert_nil row[:problems].first[:frozen_count]
+  end
 end
