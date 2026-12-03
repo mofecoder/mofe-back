@@ -16,6 +16,8 @@ class Api::AuthenticationControllerTest < ActionDispatch::IntegrationTest
     body = JSON.parse(response.body)
     assert_equal @user.email, body.dig('data', 'email')
     assert_equal @user.name, body.dig('data', 'name')
+    assert_equal false, body.dig('data', 'manages_contests')
+    assert_equal false, body.dig('data', 'manages_problems')
   end
 
   test "sign_in returns auth headers on success" do
@@ -60,6 +62,51 @@ class Api::AuthenticationControllerTest < ActionDispatch::IntegrationTest
 
     body = JSON.parse(response.body)
     assert_equal @user.email, body.dig('data', 'email')
+    assert_equal false, body.dig('data', 'manages_contests')
+    assert_equal false, body.dig('data', 'manages_problems')
+  end
+
+  test "validate_token returns whether a member manages a contest" do
+    contest_admin = @user.contest_admins.create!(contest: contests(:active_contest))
+    auth_headers = sign_in_via_api(@user)
+
+    get api_auth_validate_token_url, headers: auth_headers
+    assert_response :success
+    assert_equal true, JSON.parse(response.body).dig('data', 'manages_contests')
+
+    contest_admin.discard!
+    get api_auth_validate_token_url, headers: auth_headers
+    assert_response :success
+    assert_equal false, JSON.parse(response.body).dig('data', 'manages_contests')
+  end
+
+  test "validate_token counts only approved, kept tester relations" do
+    relation = @user.tester_relations.create!(problem: problems(:writer_problem), approved: false)
+    auth_headers = sign_in_via_api(@user)
+
+    get api_auth_validate_token_url, headers: auth_headers
+    assert_response :success
+    assert_equal false, JSON.parse(response.body).dig('data', 'manages_problems')
+
+    relation.update!(approved: true)
+    get api_auth_validate_token_url, headers: auth_headers
+    assert_response :success
+    assert_equal true, JSON.parse(response.body).dig('data', 'manages_problems')
+
+    relation.discard!
+    get api_auth_validate_token_url, headers: auth_headers
+    assert_response :success
+    assert_equal false, JSON.parse(response.body).dig('data', 'manages_problems')
+  end
+
+  test "sign_in returns management flags for writers and admins" do
+    { writer_user: false, admin_user: true }.each do |fixture, manages_contests|
+      post api_user_session_url, params: { email: users(fixture).email, password: 'password' }
+      assert_response :success
+      data = JSON.parse(response.body).fetch('data')
+      assert_equal manages_contests, data['manages_contests']
+      assert_equal true, data['manages_problems']
+    end
   end
 
   test "validate_token fails with invalid auth headers" do
@@ -69,5 +116,17 @@ class Api::AuthenticationControllerTest < ActionDispatch::IntegrationTest
       'uid' => 'invalid'
     }
     assert_response :unauthorized
+  end
+
+  test "sign_up returns both management flags" do
+    post api_user_registration_url, params: {
+      name: 'new_member', email: 'new_member@example.com',
+      password: 'password', password_confirmation: 'password'
+    }
+    assert_response :success
+
+    data = JSON.parse(response.body).fetch('data')
+    assert_equal false, data['manages_contests']
+    assert_equal false, data['manages_problems']
   end
 end

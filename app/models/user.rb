@@ -5,7 +5,7 @@ class User < ActiveRecord::Base
   has_many :writer_problems, class_name: 'Problem', foreign_key: 'writer_user_id'
   has_many :tester_relations, foreign_key: :tester_user_id, dependent: :destroy
   has_many :contest_admins, dependent: :destroy
-  has_many :tester_problems, through: :tester_relations, source: :user
+  has_many :tester_problems, through: :tester_relations, source: :problem
   has_many :clarifications
   has_many :registrations
   has_many :uploads
@@ -49,6 +49,14 @@ class User < ActiveRecord::Base
          :recoverable, :rememberable, :trackable, :validatable, :confirmable,
           authentication_keys: [:email, :name]
   include DeviseTokenAuth::Concerns::User
+
+  # 認証の応答に管理画面への導線の判定を足す
+  def token_validation_response
+    super.merge(
+      'manages_contests' => admin? || contest_admins.exists?,
+      'manages_problems' => admin? || writer? || tester_relations.where(approved: true).exists?
+    )
+  end
 
   # devise_token_auth が devise_will_save_change_to_email? を false にするので、validatable の一意性の確認は働かない
   validates :email, uniqueness: { case_sensitive: false }, allow_blank: true, if: :will_save_change_to_email?

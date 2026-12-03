@@ -11,6 +11,10 @@ class Api::Auth::RegistrationsController < DeviseTokenAuth::RegistrationsControl
 
   protected
 
+  def resource_data
+    super(resource_json: @resource.token_validation_response)
+  end
+
   # 新規登録は確認メールなしで使えるようにする
   def build_resource
     super

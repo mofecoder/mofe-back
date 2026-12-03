@@ -40,6 +40,9 @@ class Api::AccountUpdateTest < ActionDispatch::IntegrationTest
         headers: headers
     assert_response :success
     assert @user.reload.valid_password?('newpassword1')
+    data = JSON.parse(response.body).fetch('data')
+    assert_equal false, data['manages_contests']
+    assert_equal false, data['manages_problems']
   end
 
   test "update never changes name" do
