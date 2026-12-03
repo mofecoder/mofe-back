@@ -64,9 +64,9 @@ class Api::SubmissionsController < Api::ApplicationController
 
     #@type [Submission]
     submission = Submission.includes(testcase_results: :testcase).find(params[:id])
-    contest = submission.problem.contest
+    contest = submission.problem&.contest
 
-    if contest.slug != params[:contest_slug]
+    if contest.nil? || contest.slug != params[:contest_slug]
       render status: :not_found
       return
     end

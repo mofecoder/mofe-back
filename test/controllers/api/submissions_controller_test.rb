@@ -162,6 +162,24 @@ class Api::SubmissionsControllerTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "show returns 404 when the problem has no contest" do
+    @member_submission.problem.update_columns(contest_id: nil)
+    sign_in_as @member
+
+    get api_contest_submission_url(contest_slug: @contest.slug, id: @member_submission.id)
+
+    assert_response :not_found
+  end
+
+  test "show returns 404 when the problem is discarded" do
+    @member_submission.problem.discard!
+    sign_in_as @member
+
+    get api_contest_submission_url(contest_slug: @contest.slug, id: @member_submission.id)
+
+    assert_response :not_found
+  end
+
   test "show returns 404 for an unknown submission" do
     get api_contest_submission_url(contest_slug: @contest.slug, id: 0)
     assert_response :not_found

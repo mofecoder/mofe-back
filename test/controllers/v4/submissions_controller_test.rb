@@ -75,6 +75,24 @@ class V4::SubmissionsControllerTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
   end
 
+  test "source returns 404 when the problem has no contest" do
+    @submission.problem.update_columns(contest_id: nil)
+    sign_in_as @member
+
+    get source_v4_submission_url(@submission)
+
+    assert_response :not_found
+  end
+
+  test "source returns 404 when the problem is discarded" do
+    @submission.problem.discard!
+    sign_in_as @member
+
+    get source_v4_submission_url(@submission)
+
+    assert_response :not_found
+  end
+
   test "source returns 404 when the source is gone" do
     sign_in_as @member
     client = Utils::GoogleCloudStorageClient
