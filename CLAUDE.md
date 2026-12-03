@@ -121,6 +121,16 @@ Devise Token Auth。認証にはトークンヘッダー (`access-token`, `uid`,
 
 ログイン (`POST /api/auth/sign_in`)、サインアップ (`POST /api/auth`)、アカウント更新 (`PUT /api/auth`) は、devise_token_auth のコントローラを継承した `Api::Auth::SessionsController` / `Api::Auth::RegistrationsController` で処理する。コンテストの参加登録の `Api::RegistrationsController` とは別物。
 
+#### メールアドレスの確認 (confirmable)
+
+`User` は `:confirmable` を使う。新規登録は `Api::Auth::RegistrationsController#build_resource` で確認済みにする (確認メールなしで使える)。確認が要るのはメールアドレスの変更だけで、変更は `unconfirmed_email` に保留し、新しいアドレスに確認メールを送る。
+
+- 確認のリンクは `GET /api/auth/confirmation` (`Api::Auth::ConfirmationsController`) で、開くと `MOFE_FRONTEND_URL/auth/confirmed` にリダイレクトする。リンクの `redirect_url` は書き換えられるので、`redirect_whitelist` にあるときだけ使う。
+- メールのリンクの行き先は `config.x.frontend_url` (`MOFE_FRONTEND_URL`) と `config.x.api_url` (`MOFE_API_URL`)。production のデフォルトは `https://mofecoder.com` / `https://api.mofecoder.com`。
+- メールアドレスとパスワードを変えると、元のアドレスに通知メールが届く (`send_email_changed_notification` / `send_password_change_notification`)。
+- devise_token_auth は `devise_will_save_change_to_email?` を false にするので、validatable のメールの一意性の確認が働かない。`User` に自前の検証を足している。
+- fixture のユーザーには `confirmed_at` が必要 (ないとログインできない)。
+
 #### レート制限
 
 Rails 標準の `rate_limit` を使い、カウントは `Rails.cache` に保存する (production は Solid Cache で、アプリと同じ MySQL の `solid_cache_entries` テーブル。puma の worker をまたいで共有される)。
@@ -137,6 +147,7 @@ Rails 標準の `rate_limit` を使い、カウントは `Rails.cache` に保存
 - 超えると 429 を返す。devise_token_auth の 3 つは `{ success: false, errors: [...] }`、それ以外は `render_api_error` の形式。
 - 1 つのコントローラに `rate_limit` を複数書くときは、カウントが共有されないよう `name:` を付ける。
 - アカウント更新は `check_current_password_before_update = :attributes` により、メールアドレス・パスワードの変更に現在のパスワードが必須。`name` は permit しない (名前の変更は `users#update` を通す)。
+- 確認メールの再送 (`Api::Auth::ConfirmationsController#create`) は 5 回 / 1 時間 (IP)。コンテスト開催の申請 (`V4::ContestApplicationsController#create`) も 5 回 / 1 時間 (IP)。
 - IP 単位の制限は `request.remote_ip` を使うので、前段のプロキシが `X-Forwarded-For` を渡している必要がある。
 
 #### 入力サイズの上限
@@ -148,6 +159,8 @@ Rails 標準の `rate_limit` を使い、カウントは `Rails.cache` に保存
 | 提出・コードテストのソース | 256 KiB (空、UTF-8 として不正なソースも不可) | 提出は 413 / 422、コードテストは 422 |
 | テストケースの zip | 64 MiB、展開後 256 MiB、2000 ファイル | 413 / 422 |
 | 質問・回答 | 255 文字 | 422 |
+| お知らせ | 2000 文字 | 422 |
+| 問題の解説 | 20000 文字 | 422 |
 
 - 提出は `request.body.read(上限 + 1)` で読む。zip は申告サイズの合計と実際に読んだ量の両方を見る。
 - `config/puma.rb` の `http_content_length_limit` (65 MiB) は zip の上限に合わせた値。puma は Rails より先に読まれるので `Limits` を参照できず、値を直書きしている。
@@ -190,9 +203,18 @@ v4 コントローラで使う。blueprint は `app/blueprints/` に置く。
 
 `config/initializers/cors.rb` の Rack::Cors で処理する (プリフライトも Rack::Cors が応答する)。許可する origin は `https://mofecoder.com` で、フロントの開発サーバー `http://localhost:8000` は development 環境だけで許可する。テストは `test/integration/cors_test.rb`。
 
+### 順位表の凍結
+
+`contests.freeze_minutes` と `contests.unfreeze_at` (`Contest#frozen?` / `#results_public?`)。`Standings::Builder` の `view: :frozen` は凍結の開始より後の提出を結果に入れず、`frozen_count` だけを返す。`Standings::Cache` は view ごとにキーを分ける。凍結中は `results_public?` が false になり、他人の提出・提出のソース・解説の公開 (`Api::ContestPolicy`、`Api::SubmissionPolicy`、`SubmissionPolicy`、`EditorialPolicy`) が止まる。出題者・テスター・管理者は `Api::ContestPolicy#see_unfrozen_standings?` で凍結されていない順位表を見られる。
+
+### コンテスト開催の申請
+
+`ContestApplication` (`contest_applications`、共同管理者は `contest_application_admins`)。誰でも `POST /v4/contest_applications` で申請でき、サイト管理者の承認 (`ContestApplicationApprover`) でコンテストが作られ、申請者 (と共同管理者) がコンテスト管理者になり、申請者は writer になる。メールは `ContestApplicationMailer` (`deliver_later`)。
+
 ### 無効化している機能
 
 - Slack 連携 (`Api::Slack::SlackController`、writer 権限の付与) は使っていないので、`config/routes.rb` のルートをコメントアウトしている。コントローラは残してある。
+- writer 申請コードの発行 (`generate_writer_request_code`) は、Slack 連携とともに使わないので廃止した (`users.writer_request_code` の列は残してある)。writer の権限は、コンテスト開催の申請の承認で付く。
 
 ## 主なディレクトリ構成
 
