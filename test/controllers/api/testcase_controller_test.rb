@@ -140,4 +140,120 @@ class Api::TestcaseControllerTest < ActionDispatch::IntegrationTest
     end
     assert_response :no_content
   end
+
+  # --- upload (zip のサイズの上限) ---
+
+  def upload_zip(path, overwrite: false)
+    post upload_api_problem_testcases_url(problem_id: @problem.id),
+         params: { file: Rack::Test::UploadedFile.new(path, 'application/zip') }.merge(overwrite ? { overwrite: 1 } : {})
+  end
+
+  def build_zip(entries)
+    file = Tempfile.new(['testcases', '.zip'])
+    file.close
+    Zip::OutputStream.open(file.path) do |zip|
+      entries.each do |name, content|
+        zip.put_next_entry(name)
+        zip.write(content)
+      end
+    end
+    file
+  end
+
+  def stub_gcs(name, impl)
+    client = Utils::GoogleCloudStorageClient
+    original = client.method(name)
+    client.define_singleton_method(name, impl)
+    yield
+  ensure
+    client.define_singleton_method(name, original)
+  end
+
+  # 定数を一時的に差し替える
+  def with_limit(name, value)
+    original = Limits.const_get(name)
+    Limits.send(:remove_const, name)
+    Limits.const_set(name, value)
+    yield
+  ensure
+    Limits.send(:remove_const, name)
+    Limits.const_set(name, original)
+  end
+
+  test "upload returns 400 when no file is sent" do
+    sign_in_as @writer
+    post upload_api_problem_testcases_url(problem_id: @problem.id)
+    assert_response :bad_request
+  end
+
+  test "upload returns 422 for a zip bomb and creates no testcase" do
+    sign_in_as @writer
+    stub_gcs(:upload_input, ->(*) { flunk '展開してはいけない' }) do
+      assert_no_difference -> { Testcase.count } do
+        upload_zip(file_fixture('zip_bomb.zip'))
+      end
+    end
+    assert_response :unprocessable_content
+  end
+
+  test "upload returns 422 when the zip has too many files" do
+    sign_in_as @writer
+    zip = build_zip((0..Limits::MAX_ZIP_ENTRIES).map { |i| ["input/c#{i}.txt", '1'] })
+    assert_no_difference -> { Testcase.count } do
+      upload_zip(zip.path)
+    end
+    assert_response :unprocessable_content
+  ensure
+    zip&.unlink
+  end
+
+  test "upload returns 413 when the zip file is too large" do
+    sign_in_as @writer
+    zip = build_zip([['input/a.txt', '1'], ['output/a.txt', '1']])
+    with_limit(:MAX_ZIP_BYTES, 10) do
+      upload_zip(zip.path)
+    end
+    assert_response :content_too_large
+  ensure
+    zip&.unlink
+  end
+
+  test "upload returns 422 when the unpacked size exceeds the limit" do
+    sign_in_as @writer
+    zip = build_zip([['input/a.txt', 'x' * 100], ['output/a.txt', 'x' * 100]])
+    with_limit(:MAX_ZIP_EXPANDED_BYTES, 150) do
+      upload_zip(zip.path)
+    end
+    assert_response :unprocessable_content
+  ensure
+    zip&.unlink
+  end
+
+  test "upload returns 400 for a zip without any files" do
+    sign_in_as @writer
+    zip = build_zip([])
+    upload_zip(zip.path)
+    assert_response :bad_request
+  ensure
+    zip&.unlink
+  end
+
+  test "upload creates testcases from a valid zip" do
+    sign_in_as @writer
+    zip = build_zip([['input/new_a.txt', "1\r\n"], ['output/new_a.txt', "2\n"]])
+    @problem.testcase_sets.find_or_create_by!(name: 'all') { |set| set.assign_attributes(points: 0, aggregate_type: 'all', is_sample: false) }
+    uploaded = []
+    stub_gcs(:upload_input, ->(_uuid, name, data) { uploaded << ['in', name, data] }) do
+      stub_gcs(:upload_output, ->(_uuid, name, data) { uploaded << ['out', name, data] }) do
+        assert_difference -> { @problem.testcases.count }, 1 do
+          upload_zip(zip.path)
+        end
+      end
+    end
+    assert_response :success
+    assert_equal [['in', 'new_a', "1\n"], ['out', 'new_a', "2\n"]], uploaded
+  ensure
+    zip&.unlink
+  end
+
 end

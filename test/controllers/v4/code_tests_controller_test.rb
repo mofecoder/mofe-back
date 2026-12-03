@@ -24,9 +24,9 @@ class V4::CodeTestsControllerTest < ActionDispatch::IntegrationTest
     stub_gcs(:upload_source, ->(*) { flunk 'ソースをアップロードしてはいけない' }, &)
   end
 
-  def create_code_test(lang: 'cpp23', stdin: "1 2\n", contest_slug: @contest.slug)
+  def create_code_test(lang: 'cpp23', stdin: "1 2\n", contest_slug: @contest.slug, source: 'int main(){}')
     post v4_code_tests_url, params: {
-      code_test: { contest_slug: contest_slug, lang: lang, source: 'int main(){}', stdin: stdin }
+      code_test: { contest_slug: contest_slug, lang: lang, source: source, stdin: stdin }
     }, as: :json
   end
 
@@ -39,6 +39,31 @@ class V4::CodeTestsControllerTest < ActionDispatch::IntegrationTest
   test "create returns 401 when not authenticated" do
     no_upload { create_code_test }
     assert_response :unauthorized
+  end
+
+  test "create returns 422 and uploads nothing when the source is too large" do
+    sign_in_as @member
+    no_upload do
+      with_judge_languages('both') do
+        assert_no_difference -> { CodeTest.count } do
+          create_code_test(source: 'a' * (Limits::MAX_SOURCE_BYTES + 1))
+        end
+      end
+    end
+    assert_response :unprocessable_content
+    assert json['details'].key?('source_size')
+  end
+
+  test "create returns 422 and uploads nothing when the source is empty" do
+    sign_in_as @member
+    no_upload do
+      with_judge_languages('both') do
+        assert_no_difference -> { CodeTest.count } do
+          create_code_test(source: '')
+        end
+      end
+    end
+    assert_response :unprocessable_content
   end
 
   test "create uploads the source and creates a WJ code test" do

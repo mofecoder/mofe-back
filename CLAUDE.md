@@ -81,6 +81,8 @@ bundle exec rails test test/path/to/file.rb    # 特定のテストファイル�
 bundle exec rails test test/path/to/file.rb:42 # 行番号を指定して特定のテストを実行
 ```
 
+テストで GCS を使うもの (提出・コードテストなど) は、開発用の fake-gcs-server (`MOFE_GCS_ENDPOINT`、`host.docker.internal:4443`) が起動していないとモジュールの読み込みで落ちる。
+
 test 環境の `cache_store` は `:memory_store` で、`test/test_helper.rb` が各テストの前に `Rails.cache.clear` している (レート制限をテストするため。`:null_store` だと制限が効かない)。
 
 ### その他
@@ -132,6 +134,20 @@ Rails 標準の `rate_limit` を使い、カウントは `Rails.cache` に保存
 - 1 つのコントローラに `rate_limit` を複数書くときは、カウントが共有されないよう `name:` を付ける。
 - アカウント更新は `check_current_password_before_update = :attributes` により、メールアドレス・パスワードの変更に現在のパスワードが必須。`name` は permit しない (名前の変更は `users#update` を通す)。
 - IP 単位の制限は `request.remote_ip` を使うので、前段のプロキシが `X-Forwarded-For` を渡している必要がある。
+
+#### 入力サイズの上限
+
+上限値は `Limits` (`app/models/limits.rb`) に集約し、フロントの `constants/limits.ts` と揃える。
+
+| 対象 | 上限 | 超えたとき |
+|---|---|---|
+| 提出・コードテストのソース | 256 KiB (空、UTF-8 として不正なソースも不可) | 提出は 413 / 422、コードテストは 422 |
+| テストケースの zip | 64 MiB、展開後 256 MiB、2000 ファイル | 413 / 422 |
+| 質問・回答 | 255 文字 | 422 |
+
+- 提出は `request.body.read(上限 + 1)` で読む。zip は申告サイズの合計と実際に読んだ量の両方を見る。
+- `config/puma.rb` の `http_content_length_limit` (65 MiB) は zip の上限に合わせた値。puma は Rails より先に読まれるので `Limits` を参照できず、値を直書きしている。
+- 提出の制限 (`check_submit_limit`) は、ロックの外で確認 → GCS にアップロード → `current_user.with_lock` の中で再確認して保存、の順。再確認で落ちたらソースを消して 425 を返す。
 
 ### 認可 (Pundit)
 

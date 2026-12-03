@@ -144,7 +144,43 @@ class Api::ClarificationsControllerTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "create accepts a question of exactly the maximum length" do
+    sign_in_as @member
+    assert_difference -> { @contest.clarifications.count }, 1 do
+      post api_contest_clarifications_url(contest_slug: @contest.slug),
+           params: { clarification: { question: 'あ' * Limits::MAX_QUESTION_CHARS } }
+    end
+    assert_response :created
+  end
+
+  test "create returns 422 for a question that is too long" do
+    sign_in_as @member
+    assert_no_difference -> { Clarification.count } do
+      post api_contest_clarifications_url(contest_slug: @contest.slug),
+           params: { clarification: { question: 'a' * (Limits::MAX_QUESTION_CHARS + 1) } }
+    end
+    assert_response :unprocessable_content
+    assert JSON.parse(response.body)['details'].key?('question')
+  end
+
+  test "create returns 422 for an empty question" do
+    sign_in_as @member
+    assert_no_difference -> { Clarification.count } do
+      post api_contest_clarifications_url(contest_slug: @contest.slug),
+           params: { clarification: { question: '' } }
+    end
+    assert_response :unprocessable_content
+  end
+
   # --- update ---
+
+  test "update returns 422 for an answer that is too long" do
+    sign_in_as @admin
+    patch api_contest_clarification_url(contest_slug: @contest.slug, id: @unpublished.id),
+          params: { clarification: { answer: 'a' * (Limits::MAX_ANSWER_CHARS + 1) } }
+    assert_response :unprocessable_content
+    assert_nil @unpublished.reload.answer
+  end
 
   test "update returns 401 when not authenticated" do
     patch api_contest_clarification_url(contest_slug: @contest.slug, id: @unpublished.id),

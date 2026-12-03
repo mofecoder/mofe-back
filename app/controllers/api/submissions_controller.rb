@@ -215,15 +215,30 @@ class Api::SubmissionsController < Api::ApplicationController
       return
     end
 
-    limit = check_submit_limit(problem)
-
-    if limit.present?
-      limit = limit.floor
-      response.set_header('Retry-After', limit)
-      render_api_error("提出制限により、#{limit} 秒後までは提出できません。", status: :too_early)
+    # ソースを読む。上限 + 1 バイトまでしか読まないので、巨大なボディでメモリを使い切らない
+    source = request.body.read(Limits::MAX_SOURCE_BYTES + 1).to_s
+    if source.bytesize > Limits::MAX_SOURCE_BYTES
+      render_api_error("ソースが大きすぎます。#{Limits::MAX_SOURCE_BYTES / 1024} KiB 以下にしてください。",
+                       status: :content_too_large)
       return
     end
-    _submit(problem, request.body.read, debug: debug, tle_knockout: tle_knockout)
+    source.force_encoding(Encoding::UTF_8)
+    # 不正なバイトがあると、詳細の serializer が JSON を作るときに 500 になる (strip も例外になるので先に確かめる)
+    unless source.valid_encoding?
+      render_api_error('ソースが UTF-8 ではありません。', status: :unprocessable_content)
+      return
+    end
+    if source.strip.empty?
+      render_api_error('ソースが空です。', status: :unprocessable_content)
+      return
+    end
+
+    # ロックの外での事前の確認 (失敗したらアップロードしない)。保存の直前にロックの中でもう一度確かめる
+    limit = check_submit_limit(problem)
+    return render_submit_limit(limit) if limit.present?
+
+    limit = _submit(problem, source, debug: debug, tle_knockout: tle_knockout)
+    render_submit_limit(limit) if limit.present?
   end
 
   def toggle_published
@@ -429,9 +444,20 @@ class Api::SubmissionsController < Api::ApplicationController
     nil
   end
 
+  # 提出制限に掛かっていることを 425 で返す
+  # @param limit [Float] あと何秒で提出できるか
+  def render_submit_limit(limit)
+    limit = limit.floor
+    response.set_header('Retry-After', limit)
+    render_api_error("提出制限により、#{limit} 秒後までは提出できません。", status: :too_early)
+  end
+
+  # ソースをアップロードして保存する。同じユーザーの同時リクエストですり抜けないよう、
+  # ユーザーの行をロックして、再確認から保存までを直列にする。
   # @param [Problem] problem
   # @param [Boolean] debug デバッグ提出（judge の worker が各テストケースの出力を保存する）
   # @param [Boolean] tle_knockout TLE ノックアウトを希望するか（問題で使えなければ黙って無効にする）
+  # @return [Float, NilClass] 提出制限に掛かったとき、あと何秒で提出できるか。保存できたら nil
   def _submit(problem, source, debug: false, tle_knockout: false)
     save_path = make_path
 
@@ -444,8 +470,23 @@ class Api::SubmissionsController < Api::ApplicationController
     submission.output_capture = 'all' if debug
     submission.tle_knockout = tle_knockout && problem.tle_knockout_enabled?
 
+    # ロックの外でアップロードする (ロックを持つ時間を短くするため)
     Utils::GoogleCloudStorageClient::upload_source(save_path, source)
-    submission.save!
+
+    limit = nil
+    begin
+      current_user.with_lock do
+        limit = check_submit_limit(problem)
+        submission.save! if limit.nil?
+      end
+    rescue StandardError
+      Utils::GoogleCloudStorageClient.delete_source(save_path)
+      raise
+    end
+
+    # 再確認で落ちたら、アップロードしたソースを消す
+    Utils::GoogleCloudStorageClient.delete_source(save_path) if limit.present?
+    limit
   end
 
   def get_testcases(problem_ids)

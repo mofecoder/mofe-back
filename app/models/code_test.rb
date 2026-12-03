@@ -21,6 +21,8 @@ class CodeTest < ActiveRecord::Base
 
   validates :lang, :path, :status, presence: true
   validates :standard_in, length: { maximum: MAX_STDIN_CHARS }
+  # NULL は不明 (バックフィル前の行)
+  validates :source_size, numericality: { greater_than: 0, less_than_or_equal_to: Limits::MAX_SOURCE_BYTES }, allow_nil: true
 
   scope :pending, -> { where(status: PENDING) }
   scope :expired, -> { where(created_at: ...RETENTION.ago) }

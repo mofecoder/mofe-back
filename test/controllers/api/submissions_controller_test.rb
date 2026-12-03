@@ -414,6 +414,109 @@ class Api::SubmissionsControllerTest < ActionDispatch::IntegrationTest
     assert_nil normal.output_capture
   end
 
+  # --- 入力サイズの上限と提出制限 (E3 / E4) ---
+
+  def post_source(source, problem: @problem, lang: 'cpp23')
+    post api_contest_task_submit_url(contest_slug: @contest.slug, task_slug: problem.slug, lang: lang),
+         params: source, headers: { 'CONTENT_TYPE' => 'text/plain' }
+  end
+
+  def participant(name = 'participant')
+    user = create_user(name)
+    Registration.create!(user: user, contest: @contest)
+    user
+  end
+
+  test "create returns 413 and uploads nothing when the source is too large" do
+    sign_in_as participant
+    stub_gcs(:upload_source, ->(*) { flunk 'ソースをアップロードしてはいけない' }) do
+      with_judge_languages('both') do
+        assert_no_difference -> { Submission.count } do
+          post_source('a' * (Limits::MAX_SOURCE_BYTES + 1))
+        end
+      end
+    end
+    assert_response :content_too_large
+  end
+
+  test "create accepts a source of exactly the maximum size" do
+    sign_in_as participant
+    stub_gcs(:upload_source, ->(*) {}) do
+      with_judge_languages('both') do
+        assert_difference -> { Submission.count }, 1 do
+          post_source('a' * Limits::MAX_SOURCE_BYTES)
+        end
+      end
+    end
+    assert_response :success
+  end
+
+  test "create returns 422 for an empty source" do
+    sign_in_as participant
+    stub_gcs(:upload_source, ->(*) { flunk 'ソースをアップロードしてはいけない' }) do
+      with_judge_languages('both') do
+        assert_no_difference -> { Submission.count } do
+          post_source("  \n")
+        end
+      end
+    end
+    assert_response :unprocessable_content
+  end
+
+  test "create returns 422 for a source that is not valid UTF-8" do
+    sign_in_as participant
+    stub_gcs(:upload_source, ->(*) { flunk 'ソースをアップロードしてはいけない' }) do
+      with_judge_languages('both') do
+        assert_no_difference -> { Submission.count } do
+          post_source("int main(){}\xff\xfe".b)
+        end
+      end
+    end
+    assert_response :unprocessable_content
+  end
+
+  test "create returns 425 on the second submission within the limit" do
+    sign_in_as participant
+    stub_gcs(:upload_source, ->(*) {}) do
+      with_judge_languages('both') do
+        post_source('int main(){}')
+        assert_response :success
+
+        assert_no_difference -> { Submission.count } do
+          post_source('int main(){}')
+        end
+      end
+    end
+    assert_response :too_early
+    assert response.headers['Retry-After'].to_i.positive?
+  end
+
+  test "create returns 425 and removes the uploaded source when the limit is hit between the check and the save" do
+    user = participant
+    sign_in_as user
+    deleted = []
+    # 事前の確認の後、アップロードの間に同じユーザーの別のリクエストが提出を保存した状況を作る
+    # (stub の lambda は特異メソッドとして実行されるので、self がテストではなくなる。テストを変数に取っておく)
+    test = self
+    problem = @problem
+    upload = lambda do |*|
+      test.create_submission(user, problem) unless Submission.where(user: user).exists?
+    end
+
+    stub_gcs(:upload_source, upload) do
+      stub_gcs(:delete_source, ->(path) { deleted << path }) do
+        with_judge_languages('both') do
+          assert_difference -> { Submission.where(user: user).count }, 1 do
+            post_source('int main(){}')
+          end
+        end
+      end
+    end
+    assert_response :too_early
+    assert_equal 1, deleted.length
+    assert_match %r{\Asubmit_sources/}, deleted.first
+  end
+
   test "create rejects a debug submission from a participant" do
     user = create_user('participant')
     Registration.create!(user: user, contest: @contest)

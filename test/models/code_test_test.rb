@@ -15,6 +15,14 @@ class CodeTestTest < ActiveSupport::TestCase
     assert build(standard_in: 'あ' * CodeTest::MAX_STDIN_CHARS).valid?
   end
 
+  test "source_size は 1 バイト以上で上限まで。NULL (不明) は許す" do
+    assert build(source_size: nil).valid?
+    assert build(source_size: 1).valid?
+    assert build(source_size: Limits::MAX_SOURCE_BYTES).valid?
+    assert_not build(source_size: 0).valid?
+    assert_not build(source_size: Limits::MAX_SOURCE_BYTES + 1).valid?
+  end
+
   test "contest は無くてもよい" do
     assert build(contest: nil).valid?
   end

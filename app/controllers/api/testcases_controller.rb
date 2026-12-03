@@ -92,45 +92,46 @@ class Api::TestcasesController < Api::ApplicationController
     testcase.save!
   end
 
+  # zip の中身が上限を超えている、または壊れているときに投げる
+  class InvalidZip < StandardError
+    attr_reader :status
+
+    def initialize(message, status: :unprocessable_content)
+      super(message)
+      @status = status
+    end
+  end
+
   def upload
-    file_path = "./tmp/#{SecureRandom.uuid}.zip"
     # @type [ActionDispatch::Http::UploadedFile]
     file = params[:file]
-    File.open(file_path, 'wb') do |f|
-      f.write file.read
+    unless file.respond_to?(:tempfile)
+      render_api_error('zipファイルが指定されていません。', status: :bad_request)
+      return
+    end
+    if file.size > Limits::MAX_ZIP_BYTES
+      render_api_error("zipファイルが大きすぎます。#{Limits::MAX_ZIP_BYTES / 1024 / 1024} MiB 以下にしてください。",
+                       status: :content_too_large)
+      return
     end
 
-    ok = true
-    zip = Zip::File.open(file_path)
     begin
-      inputs, outputs = {}, {}
-      if zip.entries.length == 0
-        ok = false
-      end
-
-      # @type [Zip::Entry] entry
-      zip.each do |entry|
-        next unless entry.ftype == :'file'
-
-        match_input = /\Ainput\/([\w_-]+)\.txt\z/.match(entry.name)
-        match_output = /\Aoutput\/([\w_-]+)\.txt\z/.match(entry.name)
-        if match_input.present?
-          inputs[match_input[1].gsub(/-/, '_')] = entry.get_input_stream.read
-        elsif match_output.present?
-          outputs[match_output[1].gsub(/-/, '_')] = entry.get_input_stream.read
-        end
-      end
-    rescue
-      render_api_error('zipファイルの展開に失敗しました。', status: :unprocessable_entity)
+      inputs, outputs = extract_testcases(file.tempfile.path)
+    rescue InvalidZip => e
+      render_api_error(e.message, status: e.status)
       return
-    ensure
-      zip.close
+    rescue Zip::EntrySizeError
+      render_api_error('zipファイルの中身のサイズが申告と合っていません。', status: :unprocessable_content)
+      return
+    rescue StandardError
+      render_api_error('zipファイルの展開に失敗しました。', status: :unprocessable_content)
+      return
     end
 
     # 共通するファイル名
     message = []
     common_filename = Set.new(inputs.keys & outputs.keys)
-    unless ok && common_filename.any?
+    unless common_filename.any?
       render_api_error('zipファイルの形式が正しくありません。', status: :bad_request)
       return
     end
@@ -165,8 +166,6 @@ class Api::TestcasesController < Api::ApplicationController
         testcase.testcase_testcase_sets.create(testcase_set_id: all_testcase_set.id)
       end
     end
-
-    FileUtils.rm_f file_path
 
     render json: {messages: message}
   end
@@ -213,5 +212,49 @@ class Api::TestcasesController < Api::ApplicationController
 
   def create_params
     params.required(:testcase).permit(:name, :explanation)
+  end
+
+  # zip からテストケースの入出力を読む。zip bomb を避けるため、ファイルの数・申告サイズの合計・実際に読んだ量を制限する。
+  # アップロードされたファイルは Rack の一時ファイルなので、コピーせずそのまま開く (消すのは Rack)。
+  # @return [Array<Hash{String => String}>] [inputs, outputs]
+  def extract_testcases(path)
+    inputs = {}
+    outputs = {}
+    declared_total = 0
+    read_total = 0
+
+    Zip::File.open(path) do |zip|
+      files = zip.entries.select { |entry| entry.ftype == :file }
+      raise InvalidZip.new('zipファイルが空です。', status: :bad_request) if files.empty?
+      if files.length > Limits::MAX_ZIP_ENTRIES
+        raise InvalidZip, "zipファイルのファイル数が多すぎます。#{Limits::MAX_ZIP_ENTRIES} 個以下にしてください。"
+      end
+
+      declared_total = files.sum(&:size)
+      if declared_total > Limits::MAX_ZIP_EXPANDED_BYTES
+        raise InvalidZip, "zipファイルの展開後のサイズが大きすぎます。#{Limits::MAX_ZIP_EXPANDED_BYTES / 1024 / 1024} MiB 以下にしてください。"
+      end
+
+      files.each do |entry|
+        match_input = %r{\Ainput/([\w_-]+)\.txt\z}.match(entry.name)
+        match_output = %r{\Aoutput/([\w_-]+)\.txt\z}.match(entry.name)
+        next if match_input.nil? && match_output.nil?
+
+        # 申告より大きい中身は、申告サイズ + 1 バイトまでで読むのをやめて弾く
+        content = entry.get_input_stream { |stream| stream.read(entry.size + 1) }.to_s
+        raise InvalidZip, 'zipファイルの中身のサイズが申告と合っていません。' if content.bytesize > entry.size
+
+        read_total += content.bytesize
+        raise InvalidZip, 'zipファイルの展開後のサイズが大きすぎます。' if read_total > Limits::MAX_ZIP_EXPANDED_BYTES
+
+        if match_input
+          inputs[match_input[1].gsub(/-/, '_')] = content
+        else
+          outputs[match_output[1].gsub(/-/, '_')] = content
+        end
+      end
+    end
+
+    [inputs, outputs]
   end
 end

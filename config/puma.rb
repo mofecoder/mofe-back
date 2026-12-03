@@ -47,6 +47,10 @@ else
 end
 
 # Allow puma to be restarted by `bin/rails restart` command.
+# 巨大なリクエストボディを受け付けない (最大はテストケースの zip = Limits::MAX_ZIP_BYTES の 64 MiB + 余白)。
+# puma は Rails より先に読まれるので Limits は参照できない
+http_content_length_limit 65 * 1024 * 1024
+
 plugin :tmp_restart
 
 # Run the Solid Queue supervisor inside of Puma for single-server deployments

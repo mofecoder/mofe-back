@@ -1,0 +1,17 @@
+# frozen_string_literal: true
+
+# 入力サイズの上限。フロントの constants/limits.ts と揃える。
+# config/puma.rb の http_content_length_limit (65 MiB) は MAX_ZIP_BYTES に合わせた値
+module Limits
+  # 提出・コードテストのソース (バイト)
+  MAX_SOURCE_BYTES = 256 * 1024
+  # テストケースの zip (アップロードされたファイル、バイト)
+  MAX_ZIP_BYTES = 64 * 1024 * 1024
+  # テストケースの zip を展開した後の合計 (バイト)
+  MAX_ZIP_EXPANDED_BYTES = 256 * 1024 * 1024
+  # テストケースの zip に入っているファイルの数
+  MAX_ZIP_ENTRIES = 2000
+  # 質問・回答 (文字)
+  MAX_QUESTION_CHARS = 255
+  MAX_ANSWER_CHARS = 255
+end
