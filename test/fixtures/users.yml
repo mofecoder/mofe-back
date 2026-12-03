@@ -9,6 +9,7 @@ admin_user:
   provider: email
   uid: admin_test@example.com
   sign_in_count: 0
+  confirmed_at: <%= 1.year.ago %>
 
 writer_user:
   id: 2
@@ -19,6 +20,7 @@ writer_user:
   provider: email
   uid: writer_test@example.com
   sign_in_count: 0
+  confirmed_at: <%= 1.year.ago %>
 
 member_user:
   id: 3
@@ -29,3 +31,4 @@ member_user:
   provider: email
   uid: member_test@example.com
   sign_in_count: 0
+  confirmed_at: <%= 1.year.ago %>

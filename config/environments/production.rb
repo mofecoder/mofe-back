@@ -67,6 +67,8 @@ Rails.application.configure do
 
   # Set host to be used by links generated in mailer templates.
   config.action_mailer.default_url_options = { host: 'https://mofecoder.com' }
+  config.x.frontend_url = ENV.fetch('MOFE_FRONTEND_URL', 'https://mofecoder.com')
+  config.x.api_url = ENV.fetch('MOFE_API_URL', 'https://api.mofecoder.com')
 
   # Specify outgoing SMTP server. Remember to add smtp/* credentials via rails credentials:edit.
   config.action_mailer.delivery_method = :smtp

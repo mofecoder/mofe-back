@@ -41,6 +41,13 @@ DeviseTokenAuth.setup do |config|
   # トークンが漏れても、アカウントを乗っ取られないようにするため。
   config.check_current_password_before_update = :attributes
 
+  # メールアドレスの変更を、新しいアドレスの確認が済むまで保留する (confirmable の reconfirmable)。
+  config.send_confirmation_email = true
+  # 確認のリンクを開いた後の行き先。リンクの redirect_url は書き換えられるので、許可リストにあるものだけ使う
+  frontend_url = Rails.configuration.x.frontend_url
+  config.default_confirm_success_url = "#{frontend_url}/auth/confirmed"
+  config.redirect_whitelist = ["#{frontend_url}/**"]
+
   # By default we will use callbacks for single omniauth.
   # It depends on fields like email, provider and uid.
   # config.default_callbacks = true

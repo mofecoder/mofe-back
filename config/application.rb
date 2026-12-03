@@ -30,6 +30,10 @@ module CafecoderBackRails
     config.api_only = true
 
     config.i18n.default_locale = :ja
+
+    # メールのリンクの行き先。本番は production.rb で上書きする
+    config.x.frontend_url = ENV.fetch('MOFE_FRONTEND_URL', 'http://localhost:8000')
+    config.x.api_url = ENV.fetch('MOFE_API_URL', 'http://localhost:3000')
     config.time_zone = 'Tokyo'
 
     # 標準のルート (/rails/active_storage/*) は使わない。

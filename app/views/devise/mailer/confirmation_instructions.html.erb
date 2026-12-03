@@ -1,5 +1,9 @@
-<p><%= t(:welcome).capitalize + ' ' + @email %>!</p>
+<% link = "#{Rails.configuration.x.api_url}/api/auth/confirmation?" + { confirmation_token: @token, redirect_url: message['redirect-url'].to_s }.to_query %>
+<p><%= @resource.unconfirmed_email.presence || @resource.email %> さん</p>
 
-<p><%= t '.confirm_link_msg' %> </p>
+<p>メールアドレスの変更を受け付けました。以下のリンクを開くと、このメールアドレスへの変更が完了します。</p>
 
-<p><%= link_to t('.confirm_account_link'), confirmation_url(@resource, {confirmation_token: @token, config: message['client-config'].to_s, redirect_url: message['redirect-url']}).html_safe %></p>
+<p><a href="<%= link %>"><%= link %></a></p>
+
+<p>このメールに心当たりがない場合は、このメールを破棄してください。リンクを開くまで、メールアドレスは変更されません。</p>
+<p>このメールは自動配信です。なにか問題がある場合にはこのメールに返信するか、MOFE <a href="https://cafecoder.top/CafeCoder_">@CafeCoder_</a> まで連絡してください。</p>

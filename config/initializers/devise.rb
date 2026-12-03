@@ -117,10 +117,10 @@ Devise.setup do |config|
   # config.pepper = 'e1ce93e177fad91f672ca846c0862f8756b15df496c20ae320acfb97abcaf39693473e028a74f4969d11ccfd998aa3bae2126e7918f4673601942a86d8c2131d'
 
   # Send a notification to the original email when the user's email is changed.
-  # config.send_email_changed_notification = false
+  config.send_email_changed_notification = true
 
   # Send a notification email when the user's password is changed.
-  # config.send_password_change_notification = false
+  config.send_password_change_notification = true
 
   # ==> Configuration for :confirmable
   # A period that the user is allowed to access the website even without

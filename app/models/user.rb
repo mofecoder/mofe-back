@@ -35,12 +35,15 @@ class User < ActiveRecord::Base
   end
 
   # Include default devise modules. Others available are:
-  # :confirmable, :lockable, :timeoutable and :omniauthable
+  # :lockable, :timeoutable and :omniauthable
+  # 新規登録は確認なしで使えるようにし (Api::Auth::RegistrationsController)、確認が要るのはメールアドレスの変更だけ。
   devise :database_authenticatable, :registerable,
-         :recoverable, :rememberable, :trackable, :validatable,
+         :recoverable, :rememberable, :trackable, :validatable, :confirmable,
           authentication_keys: [:email, :name]
   include DeviseTokenAuth::Concerns::User
 
+  # devise_token_auth が devise_will_save_change_to_email? を false にするので、validatable の一意性の確認は働かない
+  validates :email, uniqueness: { case_sensitive: false }, allow_blank: true, if: :will_save_change_to_email?
   validates :name, presence: true, uniqueness: { case_sensitive: false }, length: { in: 3..20 }
   validates_format_of :name, with: /\A[a-zA-Z0-9_]{3,20}\z/, multiline: false
 end
