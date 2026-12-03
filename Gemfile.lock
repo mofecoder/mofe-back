@@ -343,6 +343,10 @@ GEM
       addressable (~> 2.8)
       faraday (>= 0.17.5, < 3.a)
       jwt (>= 1.5, < 4.0)
+    solid_cache (1.0.10)
+      activejob (>= 7.2)
+      activerecord (>= 7.2)
+      railties (>= 7.2)
     thor (1.5.0)
     timeout (0.6.1)
     trailblazer-option (0.1.2)
@@ -387,6 +391,7 @@ DEPENDENCIES
   rubyzip (~> 3.6)
   scenic
   scenic-mysql_adapter
+  solid_cache (~> 1.0)
   tzinfo-data
 
 RUBY VERSION

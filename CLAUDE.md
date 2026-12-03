@@ -85,6 +85,10 @@ bundle exec rails test test/path/to/file.rb:42 # 行番号を指定して特定�
 
 test 環境の `cache_store` は `:memory_store` で、`test/test_helper.rb` が各テストの前に `Rails.cache.clear` している (レート制限をテストするため。`:null_store` だと制限が効かない)。
 
+### キャッシュ
+
+`Rails.cache` は production が Solid Cache (`config/cache.yml`。アプリと同じ MySQL の `solid_cache_entries` を使い、worker をまたいで共有される)、development と test が `:memory_store`。順位表のキャッシュと `rate_limit` のカウンタが入る。
+
 ### その他
 
 ```sh
@@ -119,7 +123,7 @@ Devise Token Auth。認証にはトークンヘッダー (`access-token`, `uid`,
 
 #### レート制限
 
-Rails 標準の `rate_limit` を使い、カウントは `Rails.cache` に保存する (production は未設定なので既定の FileStore、`tmp/cache`)。
+Rails 標準の `rate_limit` を使い、カウントは `Rails.cache` に保存する (production は Solid Cache で、アプリと同じ MySQL の `solid_cache_entries` テーブル。puma の worker をまたいで共有される)。
 
 | 対象 | 上限 | 単位 |
 |---|---|---|

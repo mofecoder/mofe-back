@@ -11,6 +11,9 @@ gem 'mysql2', '~> 0.5.5'
 # Use Puma as the app server
 gem 'puma', '~> 8.0'
 
+# キャッシュ (順位表、rate_limit のカウンタ) の保存先。production の cache_store に使う
+gem 'solid_cache', '~> 1.0'
+
 # Build JSON APIs with ease. Read more: https://github.com/rails/jbuilder
 # gem 'jbuilder', '~> 2.7'
 # Use Redis adapter to run Action Cable in production
