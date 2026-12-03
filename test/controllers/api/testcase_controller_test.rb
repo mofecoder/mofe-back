@@ -141,8 +141,6 @@ class Api::TestcaseControllerTest < ActionDispatch::IntegrationTest
     assert_response :no_content
   end
 
-  # --- upload (zip のサイズの上限) ---
-
   def upload_zip(path, overwrite: false)
     post upload_api_problem_testcases_url(problem_id: @problem.id),
          params: { file: Rack::Test::UploadedFile.new(path, 'application/zip') }.merge(overwrite ? { overwrite: 1 } : {})
@@ -169,7 +167,6 @@ class Api::TestcaseControllerTest < ActionDispatch::IntegrationTest
     client.define_singleton_method(name, original)
   end
 
-  # 定数を一時的に差し替える
   def with_limit(name, value)
     original = Limits.const_get(name)
     Limits.send(:remove_const, name)

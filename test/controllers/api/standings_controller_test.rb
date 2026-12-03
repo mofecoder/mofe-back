@@ -156,8 +156,6 @@ class Api::StandingsControllerTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
-  # --- キャッシュ ---
-
   # ブロックの間に Standings::Builder が何回作られたか
   def count_builder_calls
     count = 0

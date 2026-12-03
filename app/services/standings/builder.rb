@@ -269,7 +269,6 @@ module Standings
       end
     end
 
-    # 得点の降順、同点なら時間の昇順に並べて、順位 (rank) を付ける
     def rank(res)
       res.sort! do |a, b|
         if a[:result][:score] == b[:result][:score]

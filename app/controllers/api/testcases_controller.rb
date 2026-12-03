@@ -240,7 +240,6 @@ class Api::TestcasesController < Api::ApplicationController
         match_output = %r{\Aoutput/([\w_-]+)\.txt\z}.match(entry.name)
         next if match_input.nil? && match_output.nil?
 
-        # 申告より大きい中身は、申告サイズ + 1 バイトまでで読むのをやめて弾く
         content = entry.get_input_stream { |stream| stream.read(entry.size + 1) }.to_s
         raise InvalidZip, 'zipファイルの中身のサイズが申告と合っていません。' if content.bytesize > entry.size
 

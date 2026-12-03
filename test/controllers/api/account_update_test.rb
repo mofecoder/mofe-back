@@ -3,7 +3,6 @@
 require 'test_helper'
 
 # PUT /api/auth (devise_token_auth のアカウント更新)
-# 現在のパスワードなしでメールアドレス・パスワード・名前を変えられないことを確かめる
 class Api::AccountUpdateTest < ActionDispatch::IntegrationTest
   def setup
     @user = users(:member_user)

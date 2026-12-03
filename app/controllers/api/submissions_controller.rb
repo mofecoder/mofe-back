@@ -484,7 +484,6 @@ class Api::SubmissionsController < Api::ApplicationController
       raise
     end
 
-    # 再確認で落ちたら、アップロードしたソースを消す
     Utils::GoogleCloudStorageClient.delete_source(save_path) if limit.present?
     limit
   end

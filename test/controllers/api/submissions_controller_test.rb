@@ -414,8 +414,6 @@ class Api::SubmissionsControllerTest < ActionDispatch::IntegrationTest
     assert_nil normal.output_capture
   end
 
-  # --- 入力サイズの上限と提出制限 (E3 / E4) ---
-
   def post_source(source, problem: @problem, lang: 'cpp23')
     post api_contest_task_submit_url(contest_slug: @contest.slug, task_slug: problem.slug, lang: lang),
          params: source, headers: { 'CONTENT_TYPE' => 'text/plain' }

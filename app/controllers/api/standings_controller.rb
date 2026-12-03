@@ -31,7 +31,6 @@ class Api::StandingsController < Api::ApplicationController
     !%w[false 0].include?(params[key].to_s.downcase)
   end
 
-  # 問題の一覧に、見てよい問題の名前を入れる
   # @param problems [Array<Hash>] Standings::Builder の problems
   def present_problems(contest, problems)
     visible = problem_name_visible(contest)
@@ -52,7 +51,6 @@ class Api::StandingsController < Api::ApplicationController
     return ->(_id) { true } if all
     return ->(_id) { false } if user.nil?
 
-    # 出題者・承認済みのテスターの問題だけ見られる
     problems = Problem.where(contest_id: contest.id).preload(:tester_relations)
     ids = problems.select do |problem|
       problem.writer_user_id == user.id ||
@@ -61,7 +59,6 @@ class Api::StandingsController < Api::ApplicationController
     ->(id) { ids.include?(id) }
   end
 
-  # sort_column の問題の得点順に並べ替える。指定がなければそのまま
   def sort_by_column(res, problem_res)
     column = params[:sort_column]
     return res unless column.is_a?(String)
