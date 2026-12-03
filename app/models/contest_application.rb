@@ -11,8 +11,8 @@ class ContestApplication < ApplicationRecord
   has_many :admin_users, through: :contest_application_admins, source: :user
 
   enum :status, { pending: 'pending', approved: 'approved', rejected: 'rejected' }
-  enum :kind, { normal: 'normal', private: 'private' }, prefix: :kind
-  enum :standings_mode, { atcoder: 1, icpc: 2 }
+  enum :kind, { normal: 'normal', private: 'private' }, prefix: :kind, validate: true
+  enum :standings_mode, { atcoder: 1, icpc: 2 }, validate: true
 
   validates :name, presence: true, length: { maximum: 100 }
   validates :slug, presence: true, format: { with: SLUG_FORMAT }, exclusion: { in: Contest::RESERVED_SLUGS }

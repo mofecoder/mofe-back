@@ -90,6 +90,19 @@ class V4::ContestApplicationsControllerTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
   end
 
+  %i[kind standings_mode].each do |field|
+    test "create rejects an unknown #{field}" do
+      sign_in_as @member
+
+      assert_no_difference -> { ContestApplication.count } do
+        apply(**{ field => 'unknown' })
+      end
+
+      assert_response :unprocessable_content
+      assert response.parsed_body['details'].key?(field.to_s)
+    end
+  end
+
   test "create is limited to three pending applications per user" do
     sign_in_as @member
     3.times { |i| create_application(slug: "pending-#{i}") }
@@ -172,7 +185,7 @@ class V4::ContestApplicationsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "approve creates the contest and makes the applicant its admin and a writer" do
-    application = create_application
+    application = create_application(name: '申請 🏆', description: '説明 🎉')
     application.admin_users << @writer
     sign_in_as @admin
 
@@ -184,6 +197,8 @@ class V4::ContestApplicationsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     contest = Contest.find_by!(slug: 'pending-contest')
+    assert_equal '申請 🏆', contest.name
+    assert_equal '説明 🎉', contest.description
     assert_equal 'approved', application.reload.status
     assert_equal contest.id, application.contest_id
     assert_equal @admin.id, application.reviewer_id

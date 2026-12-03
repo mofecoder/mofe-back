@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_000600) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_000700) do
   create_table "__diesel_schema_migrations", primary_key: "version", id: { type: :string, limit: 50 }, charset: "utf8mb3", force: :cascade do |t|
     t.timestamp "run_on", default: -> { "CURRENT_TIMESTAMP" }, null: false
   end
@@ -134,7 +134,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_000600) do
     t.index ["user_id"], name: "index_contest_applications_on_user_id"
   end
 
-  create_table "contests", charset: "utf8mb3", force: :cascade do |t|
+  create_table "contests", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.string "slug", null: false
     t.string "name", null: false
     t.string "description", limit: 4096
