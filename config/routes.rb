@@ -103,6 +103,11 @@ Rails.application.routes.draw do
     resources :contests, param: :slug, only: [] do
       resources :editorials, only: :index
     end
+    resources :submissions, only: [] do
+      member do
+        get :source
+      end
+    end
     resources :code_tests, only: %i[create show] do
       collection do
         get :latest
