@@ -248,14 +248,12 @@ class Api::ContestPolicyTest < ActiveSupport::TestCase
     @ended_contest.tap { |c| c.update_columns(freeze_minutes: 60, unfreeze_at: nil) }
   end
 
-  test "show_editorial? is closed while the standings are frozen except for admins" do
+  test "show_editorial? is open after the contest ends even while the standings are frozen" do
     contest = frozen_ended_contest
 
-    refute Api::ContestPolicy.new(@member, contest).show_editorial?
-    assert Api::ContestPolicy.new(@admin, contest).show_editorial?
-
-    contest.update_columns(unfreeze_at: Time.current)
+    assert contest.frozen?
     assert Api::ContestPolicy.new(@member, contest).show_editorial?
+    assert Api::ContestPolicy.new(@admin, contest).show_editorial?
   end
 
   test "visible_submission_problem_ids is empty for members while the standings are frozen" do

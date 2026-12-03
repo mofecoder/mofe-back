@@ -205,7 +205,7 @@ v4 コントローラで使う。blueprint は `app/blueprints/` に置く。
 
 ### 順位表の凍結
 
-`contests.freeze_minutes` と `contests.unfreeze_at` (`Contest#frozen?` / `#results_public?`)。`Standings::Builder` の `view: :frozen` は凍結の開始より後の提出を結果に入れず、`frozen_count` だけを返す。`Standings::Cache` は view ごとにキーを分ける。凍結中は `results_public?` が false になり、他人の提出・提出のソース・解説の公開 (`Api::ContestPolicy`、`Api::SubmissionPolicy`、`SubmissionPolicy`、`EditorialPolicy`) が止まる。出題者・テスター・管理者は `Api::ContestPolicy#see_unfrozen_standings?` で凍結されていない順位表を見られる。
+`contests.freeze_minutes` と `contests.unfreeze_at` (`Contest#frozen?` / `#results_public?`)。`Standings::Builder` の `view: :frozen` は凍結の開始より後の提出を結果に入れず、`frozen_count` だけを返す。`Standings::Cache` は view ごとにキーを分ける。凍結中は `results_public?` が false になり、他人の提出・提出のソースの公開 (`Api::ContestPolicy`、`Api::SubmissionPolicy`、`SubmissionPolicy`) が止まる。解説 (`Api::ContestPolicy#show_editorial?`、`EditorialPolicy`) は凍結に関係なく終了後に公開する。出題者・テスター・管理者は `Api::ContestPolicy#see_unfrozen_standings?` で凍結されていない順位表を見られる。
 
 ### コンテスト開催の申請
 

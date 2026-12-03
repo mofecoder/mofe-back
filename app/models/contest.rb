@@ -81,7 +81,8 @@ class Contest < ApplicationRecord
     at >= freeze_at && (unfreeze_at.nil? || at < unfreeze_at)
   end
 
-  # 終了後の結果（他の人の提出や解説）を公開してよいか。終了していて、凍結が解除されていること。
+  # 終了後の結果（他の人の提出）を公開してよいか。終了していて、凍結が解除されていること。
+  # 解説はこの判定を使わず、凍結に関係なく終了後に公開する。
   def results_public?
     ended? && !frozen?
   end

@@ -44,14 +44,12 @@ class V4::EditorialsControllerTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
   end
 
-  test "index is closed while the standings are frozen except for the admin" do
+  test "index is open after the contest ends even while the standings are frozen" do
     @contest.update_columns(freeze_minutes: 60, unfreeze_at: nil)
+    assert @contest.reload.frozen?
 
     fetch
-    assert_response :forbidden
 
-    sign_in_as users(:admin_user)
-    fetch
     assert_response :success
   end
 

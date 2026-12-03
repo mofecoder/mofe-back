@@ -108,9 +108,9 @@ class Api::ContestPolicy < Api::ApplicationPolicy
       contest_admin?
   end
 
-  # contests#show: 解説を出してよいか
+  # contests#show: 解説を出してよいか。順位表の凍結とは関係なく、終了後に公開する
   def show_editorial?
-    record.results_public? || contest_admin?
+    record.ended? || contest_admin?
   end
 
   # standings#index: 凍結中でも、凍結されていない順位表を見てよいか
