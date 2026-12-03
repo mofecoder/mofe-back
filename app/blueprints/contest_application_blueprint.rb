@@ -9,7 +9,7 @@ class ContestApplicationBlueprint < Blueprinter::Base
   end
 
   view :detail do
-    fields :description, :standings_mode, :penalty_time, :message, :review_comment
+    fields :description, :message, :review_comment
 
     field :admins, preload: { contest_application_admins: :user } do |application|
       application.contest_application_admins.map { |admin| admin.user.name }

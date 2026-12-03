@@ -11,7 +11,7 @@ class V4::ContestApplicationsControllerTest < ActionDispatch::IntegrationTest
 
   def application_params(overrides = {})
     {
-      name: '新しいコンテスト', slug: 'new-contest', description: '説明', standings_mode: 'icpc',
+      name: '新しいコンテスト', slug: 'new-contest', description: '説明',
       start_at: 1.week.from_now.iso8601, end_at: (1.week.from_now + 2.hours).iso8601, message: 'お願いします'
     }.merge(overrides)
   end
@@ -45,7 +45,20 @@ class V4::ContestApplicationsControllerTest < ActionDispatch::IntegrationTest
     body = JSON.parse(response.body)
     assert_equal 'pending', body['status']
     assert_equal @member.name, body['applicant']
-    assert_equal 'icpc', body['standings_mode']
+  end
+
+  test "create uses defaults even when contest rules are supplied" do
+    sign_in_as @member
+
+    apply(standings_mode: 'icpc', penalty_time: 600)
+
+    assert_response :created
+    body = response.parsed_body
+    application = ContestApplication.find(body['id'])
+    assert_equal 'atcoder', application.standings_mode
+    assert_equal 0, application.penalty_time
+    refute body.key?('standings_mode')
+    refute body.key?('penalty_time')
   end
 
   test "create keeps the named co-admins and skips the applicant" do
@@ -90,17 +103,15 @@ class V4::ContestApplicationsControllerTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
   end
 
-  %i[kind standings_mode].each do |field|
-    test "create rejects an unknown #{field}" do
-      sign_in_as @member
+  test "create rejects an unknown kind" do
+    sign_in_as @member
 
-      assert_no_difference -> { ContestApplication.count } do
-        apply(**{ field => 'unknown' })
-      end
-
-      assert_response :unprocessable_content
-      assert response.parsed_body['details'].key?(field.to_s)
+    assert_no_difference -> { ContestApplication.count } do
+      apply(kind: 'unknown')
     end
+
+    assert_response :unprocessable_content
+    assert response.parsed_body['details'].key?('kind')
   end
 
   test "create is limited to three pending applications per user" do
@@ -204,6 +215,18 @@ class V4::ContestApplicationsControllerTest < ActionDispatch::IntegrationTest
     assert_equal @admin.id, application.reviewer_id
     assert_equal [@member.id, @writer.id].sort, contest.contest_admins.pluck(:user_id).sort
     assert @member.reload.writer?
+  end
+
+  test "approve uses contest defaults for an application with legacy rules" do
+    application = create_application(standings_mode: 'icpc', penalty_time: 600)
+    sign_in_as @admin
+
+    post approve_v4_contest_application_url(application), as: :json
+
+    assert_response :success
+    contest = application.reload.contest
+    assert_equal 'atcoder', contest.standings_mode
+    assert_equal 0, contest.penalty_time
   end
 
   test "approve keeps the role of an applicant who is already a writer or admin" do

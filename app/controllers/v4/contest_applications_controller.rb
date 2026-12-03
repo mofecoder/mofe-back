@@ -72,7 +72,7 @@ class V4::ContestApplicationsController < V4::ApplicationController
 
   def application_params
     params.require(:contest_application).permit(
-      :name, :slug, :description, :kind, :standings_mode, :penalty_time, :start_at, :end_at, :message
+      :name, :slug, :description, :kind, :start_at, :end_at, :message
     )
   end
 

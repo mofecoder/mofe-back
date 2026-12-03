@@ -50,8 +50,7 @@ class ContestApplicationApprover
   def create_contest!
     Contest.create!(
       slug: @application.slug, name: @application.name, description: @application.description,
-      kind: @application.kind, standings_mode: @application.standings_mode,
-      penalty_time: @application.penalty_time, start_at: @application.start_at, end_at: @application.end_at
+      kind: @application.kind, start_at: @application.start_at, end_at: @application.end_at
     )
   end
 
