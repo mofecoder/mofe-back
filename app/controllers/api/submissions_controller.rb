@@ -94,7 +94,7 @@ class Api::SubmissionsController < Api::ApplicationController
     testcase_results_map = submission.testcase_results.map { |x| [x.testcase_id, x] }.to_h
 
     # TLE ノックアウトで終えた提出は結果の件数が足りなくても結果を見せ、飛ばしたケースを SKIP として数える
-    knockout_finished = submission.tle_knockout_finished?
+    knockout_finished = submission.tle_knockout_finished? && testcase_results_map.values.any? { |result| result.status == 'TLE' }
     hide_results = r_count < t_count && !knockout_finished
     skipped = if knockout_finished
                 testcases_at_submit.where.not(id: testcase_results_map.keys).order(:name).to_a
@@ -290,7 +290,10 @@ class Api::SubmissionsController < Api::ApplicationController
       # @type [TestcaseResult]
       result = testcase_results_map[testcase.id]
       if result.nil?
-        res['SKIP'] += 1 if skipped_ids.include?(testcase.id)
+        if skipped_ids.include?(testcase.id)
+          res['SKIP'] += 1
+          score = 0 if testcase_set.aggregate_type == 'all'
+        end
         next
       end
       res[result.status] += 1

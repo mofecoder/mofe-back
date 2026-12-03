@@ -920,6 +920,40 @@ class Api::SubmissionsControllerTest < ActionDispatch::IntegrationTest
     assert_nil body['judge_status']
   end
 
+  test "show awards zero points for an all set whose testcases were skipped" do
+    submission = knockout_submission
+    # worker の提出全体の status はテストケースの TLE と一致するとは限らない
+    submission.update_columns(status: 'WA')
+    skipped_set = @problem.testcase_sets.create!(
+      name: 'skipped set', points: 100, aggregate_type: :all, is_sample: false
+    )
+    skipped_set.testcases << @problem.testcases.find_by!(name: 'testcase_9')
+
+    body = get_detail(submission, @writer)
+    set = body['testcase_sets'].find { |entry| entry['name'] == skipped_set.name }
+    assert_equal({ 'SKIP' => 1 }, set['results'])
+    assert_equal 0, set['point']
+  end
+
+  test "show does not report skipped testcases for a compile error with knockout enabled" do
+    @member_submission.update_columns(tle_knockout: true, status: 'CE', judge_token: nil, updated_at: 1.minute.from_now)
+
+    body = get_detail(@member_submission, @writer)
+    assert_equal 'CE', body['status']
+    assert_empty body['skipped_testcases']
+    assert_nil body['testcase_sets']
+  end
+
+  test "show does not report skipped testcases for a finished submission without a TLE result" do
+    submission = knockout_submission
+    submission.update_columns(status: 'WA')
+    submission.testcase_results.first.update!(status: 'WA')
+
+    body = get_detail(submission, @writer)
+    assert_empty body['skipped_testcases']
+    assert_nil body['testcase_sets']
+  end
+
   test "show hides testcase names of a knocked-out submission from participants during the contest" do
     Registration.create!(user: @member, contest: @contest)
     body = get_detail(knockout_submission, @member)
