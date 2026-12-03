@@ -15,7 +15,7 @@ class ContestApplication < ApplicationRecord
   enum :standings_mode, { atcoder: 1, icpc: 2 }
 
   validates :name, presence: true, length: { maximum: 100 }
-  validates :slug, presence: true, format: { with: SLUG_FORMAT }
+  validates :slug, presence: true, format: { with: SLUG_FORMAT }, exclusion: { in: Contest::RESERVED_SLUGS }
   validates :description, length: { maximum: 4096 }
   validates :message, length: { maximum: 2000 }
   validates :penalty_time, numericality: { only_integer: true, greater_than_or_equal_to: 0 }

@@ -1,4 +1,7 @@
 class Contest < ApplicationRecord
+  # フロントの /manage/contests/〇〇 の固定のページと重なる slug
+  RESERVED_SLUGS = %w[new applications].freeze
+
   has_many :problems, -> { order('char_length(`position`)').order(:position) }, dependent: :restrict_with_error
   has_many :clarifications, dependent: :destroy
   has_many :registrations, dependent: :destroy
@@ -6,7 +9,7 @@ class Contest < ApplicationRecord
   has_many :contest_admins, dependent: :destroy
   enum :standings_mode, { atcoder: 1, icpc: 2 }, default: :atcoder
 
-  validates :slug, presence: true, uniqueness: true
+  validates :slug, presence: true, uniqueness: true, exclusion: { in: RESERVED_SLUGS }
   validates :start_at, :end_at, presence: true
   validate :end_at_after_start_at
   validates :freeze_minutes, numericality: { only_integer: true, greater_than_or_equal_to: 0 }, allow_nil: true

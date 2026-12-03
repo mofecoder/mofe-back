@@ -83,6 +83,9 @@ class V4::ContestApplicationsControllerTest < ActionDispatch::IntegrationTest
     apply(slug: 'Bad Slug!')
     assert_response :unprocessable_content
 
+    apply(slug: 'applications')
+    assert_response :unprocessable_content
+
     apply(start_at: 1.hour.ago.iso8601, end_at: 1.hour.from_now.iso8601)
     assert_response :unprocessable_content
   end
