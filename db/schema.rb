@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_000100) do
   create_table "__diesel_schema_migrations", primary_key: "version", id: { type: :string, limit: 50 }, charset: "utf8mb3", force: :cascade do |t|
     t.timestamp "run_on", default: -> { "CURRENT_TIMESTAMP" }, null: false
   end
@@ -211,6 +211,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_000000) do
     t.index ["created_at"], name: "index_submissions_on_created_at"
     t.index ["judge_token"], name: "index_submissions_on_judge_token", unique: true
     t.index ["lease_until"], name: "index_submissions_on_lease_until"
+    t.index ["problem_id", "created_at"], name: "index_submissions_on_problem_id_and_created_at"
     t.index ["problem_id"], name: "index_submissions_on_problem_id"
     t.index ["status", "updated_at"], name: "index_submissions_on_status_and_updated_at"
     t.index ["user_id"], name: "index_submissions_on_user_id"

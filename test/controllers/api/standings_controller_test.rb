@@ -155,4 +155,91 @@ class Api::StandingsControllerTest < ActionDispatch::IntegrationTest
     get api_contest_standings_url(contest_slug: 'no-such-contest')
     assert_response :not_found
   end
+
+  # --- キャッシュ ---
+
+  # ブロックの間に Standings::Builder が何回作られたか
+  def count_builder_calls
+    count = 0
+    original = Standings::Builder.method(:new)
+    Standings::Builder.define_singleton_method(:new) do |*args, **kwargs|
+      count += 1
+      original.call(*args, **kwargs)
+    end
+    yield
+    count
+  ensure
+    Standings::Builder.define_singleton_method(:new, original)
+  end
+
+  def standings_body(query = '')
+    get "#{api_contest_standings_url(contest_slug: @contest.slug)}#{query}"
+    assert_response :success
+    JSON.parse(response.body)
+  end
+
+  test "index does not build the standings again for the same conditions" do
+    Registration.create!(user: @member, contest: @contest)
+
+    calls = count_builder_calls do
+      3.times { standings_body }
+    end
+    assert_equal 1, calls
+  end
+
+  test "index builds the standings separately for different flags" do
+    Registration.create!(user: @member, contest: @contest)
+
+    calls = count_builder_calls do
+      standings_body
+      standings_body('?exclude_open=true')
+      standings_body('?team_only=true')
+    end
+    assert_equal 3, calls
+  end
+
+  test "index reflects a new submission and a new registration immediately" do
+    Registration.create!(user: @member, contest: @contest)
+    assert_equal 100, standings_body['standings'].first.dig('result', 'score')
+
+    other = User.create!(name: 'other_user', email: 'other@example.com', password: 'password',
+                         password_confirmation: 'password', provider: 'email', uid: 'other@example.com', role: 'member')
+    Registration.create!(user: other, contest: @contest)
+    assert_equal 2, standings_body['standings'].length
+
+    Submission.create!(user: other, problem: @problem, path: '/submissions/new', status: 'AC', point: 100, lang: 'cpp')
+    scores = standings_body['standings'].map { |row| row.dig('result', 'score') }
+    assert_equal [100, 100], scores
+  end
+
+  test "index reflects a changed judge result immediately" do
+    Registration.create!(user: @member, contest: @contest)
+    assert_equal 100, standings_body['standings'].first.dig('result', 'score')
+
+    submissions(:member_submission).update!(status: 'WA', point: 0)
+    assert_equal 0, standings_body['standings'].first.dig('result', 'score')
+  end
+
+  test "index does not leak the problem name through the cache" do
+    # 名前を見られる writer が先に読んでキャッシュに入れても、一般の利用者には名前を出さない
+    sign_in_as @writer
+    assert_equal @problem.name, standings_body['problems'].first['name']
+    sign_out_user
+
+    assert_nil standings_body['problems'].first['name']
+  end
+
+  test "index sorts by a problem column" do
+    other = User.create!(name: 'other_user', email: 'other@example.com', password: 'password',
+                         password_confirmation: 'password', provider: 'email', uid: 'other@example.com', role: 'member')
+    Registration.create!(user: other, contest: @contest)
+    Registration.create!(user: @member, contest: @contest)
+
+    names = standings_body("?sort_column=#{@problem.position.downcase}&order=asc")['standings'].map { |r| r.dig('user', 'name') }
+    assert_equal 'other_user', names.first
+
+    names = standings_body("?sort_column=#{@problem.position.downcase}&order=desc")['standings'].map { |r| r.dig('user', 'name') }
+    assert_equal @member.name, names.first
+  end
+
 end

@@ -5,9 +5,9 @@ class Api::StandingsController < Api::ApplicationController
     authorize [:api, contest], :standings?
     show_problems = policy([:api, contest]).show_problems?
 
-    data = Standings::Builder.new(
+    data = Standings::Cache.fetch(
       contest, exclude_open: flag_param?(:exclude_open), team_only: flag_param?(:team_only)
-    ).call
+    )
 
     problem_res = show_problems ? present_problems(contest, data[:problems]) : []
     res = data[:standings]
