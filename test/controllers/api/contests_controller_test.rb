@@ -72,6 +72,21 @@ class Api::ContestsControllerTest < ActionDispatch::IntegrationTest
     assert_kind_of Array, JSON.parse(response.body)['tasks']
   end
 
+  test "show reports whether the editorials exist once they are public" do
+    get api_contest_url(@ended_contest)
+    assert_not JSON.parse(response.body)['has_editorials']
+
+    problems(:admin_problem).update_columns(editorial: '解説')
+    get api_contest_url(@ended_contest)
+    assert JSON.parse(response.body)['has_editorials']
+  end
+
+  test "show does not report editorials of a running contest" do
+    problems(:writer_problem).update_columns(editorial: '解説')
+    get api_contest_url(@active_contest)
+    assert_not JSON.parse(response.body)['has_editorials']
+  end
+
   test "show returns 404 for an unknown slug" do
     get api_contest_url(slug: 'no-such-contest')
     assert_response :not_found

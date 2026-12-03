@@ -77,4 +77,12 @@ class ProblemTest < ActiveSupport::TestCase
     problem.interactor_path = 'interactor_sources/abc'
     assert problem.interactor?
   end
+
+  test "editorial is limited in length" do
+    problem = problems(:writer_problem)
+    problem.editorial = 'a' * Limits::MAX_EDITORIAL_CHARS
+    assert problem.valid?
+    problem.editorial = 'a' * (Limits::MAX_EDITORIAL_CHARS + 1)
+    assert_not problem.valid?
+  end
 end

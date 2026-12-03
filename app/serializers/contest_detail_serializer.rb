@@ -1,7 +1,7 @@
 class ContestDetailSerializer < ContestSerializer
   attributes :description, :penalty_time, :tasks, :is_writer_or_tester, :registered, :editorial,
              :written_tasks, :is_admin, :standings_mode, :registration_restriction, :allow_open_registration,
-             :allow_team_registration, :freeze_minutes, :unfreeze_at, :frozen
+             :allow_team_registration, :freeze_minutes, :unfreeze_at, :frozen, :has_editorials
 
   def tasks
     return nil if @instance_options[:include_tasks].nil?
@@ -40,6 +40,12 @@ class ContestDetailSerializer < ContestSerializer
 
   def frozen
     object.frozen?
+  end
+
+  def has_editorials
+    return false unless @instance_options[:show_editorial]
+
+    object.editorial_url.present? || object.problems.where.not(editorial: [nil, '']).exists?
   end
 
   def registration_restriction

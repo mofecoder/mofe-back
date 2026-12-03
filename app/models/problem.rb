@@ -15,6 +15,7 @@ class Problem < ApplicationRecord
   validates :submission_limit_1, presence: true, numericality: { only_integer: true, greater_than: 0 }
   validates :submission_limit_2, presence: true, numericality: { only_integer: true, greater_than: 0 }
   validates :judge_type, inclusion: { in: JUDGE_TYPES }
+  validates :editorial, length: { maximum: Limits::MAX_EDITORIAL_CHARS }
 
   attribute :uuid, default: -> { SecureRandom.uuid }
   attribute :checker_path, default: 'checker_sources/wcmp.cpp'

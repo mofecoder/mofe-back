@@ -100,6 +100,9 @@ Rails.application.routes.draw do
 
   namespace :v4 do
     resources :problems
+    resources :contests, param: :slug, only: [] do
+      resources :editorials, only: :index
+    end
     resources :code_tests, only: %i[create show] do
       collection do
         get :latest

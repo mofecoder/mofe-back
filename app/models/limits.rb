@@ -14,4 +14,6 @@ module Limits
   # 質問・回答 (文字)
   MAX_QUESTION_CHARS = 255
   MAX_ANSWER_CHARS = 255
+  # 問題の解説 (文字)
+  MAX_EDITORIAL_CHARS = 20_000
 end

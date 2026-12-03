@@ -4,7 +4,7 @@ class ProblemDetailSerializer < UnsetProblemSerializer
              :constraints, :partial_scores,
              :input_format, :output_format, :checker_path, :samples, :testers,
              :tle_knockout, :tle_knockout_enabled,
-             :judge_type, :interactor_path
+             :judge_type, :interactor_path, :editorial
 
   def contest
     object.contest && ContestSerializer.new(object.contest)
