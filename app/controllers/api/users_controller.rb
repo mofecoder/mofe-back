@@ -5,7 +5,7 @@ class Api::UsersController < Api::ApplicationController
     authorize [:api, User]
 
     render json: User.all.as_json(only: [
-      :id, :name, :role, :writer_request_code, :created_at,
+      :id, :name, :role, :created_at,
       :atcoder_id, :atcoder_rating, :current_sign_in_at
     ])
   end
@@ -61,19 +61,6 @@ class Api::UsersController < Api::ApplicationController
     authorize [:api, User], :update_rating?
 
     render json: AtcoderRatingUpdater.status
-  end
-
-  def generate_writer_request_code
-    user = User.find(params[:id])
-    authorize [:api, user]
-
-    if !current_user.admin? && user.writer_request_code.present?
-      render_api_error('Writer Request が無効です', status: :conflict)
-      return
-    end
-
-    user.writer_request_code = SecureRandom.uuid
-    user.save!
   end
 
   private

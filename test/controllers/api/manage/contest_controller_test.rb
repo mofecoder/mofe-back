@@ -17,16 +17,22 @@ class Api::Manage::ContestControllerTest < ActionDispatch::IntegrationTest
     assert_response :unauthorized
   end
 
-  test "index returns 403 for a member" do
-    sign_in_as @member
-    get api_manage_contests_url
-    assert_response :forbidden
+  test "index returns an empty list for a user who administers no contest" do
+    [@member, @writer].each do |user|
+      sign_in_as user
+      get api_manage_contests_url
+      assert_response :success
+      assert_empty JSON.parse(response.body)
+    end
   end
 
-  test "index returns 403 for a writer" do
-    sign_in_as @writer
+  test "index returns only the contests the user administers" do
+    ContestAdmin.create!(contest: @active_contest, user: @member)
+    sign_in_as @member
     get api_manage_contests_url
-    assert_response :forbidden
+    assert_response :success
+
+    assert_equal [@active_contest.slug], JSON.parse(response.body).map { |c| c['slug'] }
   end
 
   test "index returns all contests for an admin" do

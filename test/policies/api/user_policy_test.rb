@@ -37,11 +37,4 @@ class Api::UserPolicyTest < ActiveSupport::TestCase
   test "update? permits an admin targeting another user" do
     assert Api::UserPolicy.new(@admin, @member).update?
   end
-
-  test "generate_writer_request_code? permits oneself and admins only" do
-    assert Api::UserPolicy.new(@member, @member).generate_writer_request_code?
-    assert Api::UserPolicy.new(@admin, @member).generate_writer_request_code?
-    refute Api::UserPolicy.new(@member, @writer).generate_writer_request_code?
-    refute Api::UserPolicy.new(nil, @member).generate_writer_request_code?
-  end
 end

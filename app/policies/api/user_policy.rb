@@ -17,10 +17,6 @@ class Api::UserPolicy < Api::ApplicationPolicy
     admin?
   end
 
-  def generate_writer_request_code?
-    admin? || own?
-  end
-
   private
 
   def own?

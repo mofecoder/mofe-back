@@ -20,6 +20,13 @@ class User < ActiveRecord::Base
     @login || self.name || self.email
   end
 
+  # 名前 (大文字・小文字を区別しない) からユーザーを引く
+  # @param names [Array<String>]
+  # @return [Hash{String => User}] 小文字にした名前 → ユーザー
+  def self.resolve_names(names)
+    where(name: names).index_by { |user| user.name.downcase }
+  end
+
   def contest_admin?(contest)
     return true if self.admin?
 

@@ -4,7 +4,8 @@ class Api::Manage::ContestsController < Api::ApplicationController
   def index
     authorize [:api, Contest], :manage_index?
 
-    render json: Contest.all.order(id: :desc).as_json(only: [:slug, :name, :kind, :start_at, :end_at])
+    contests = current_user.admin? ? Contest.all : Contest.where(id: current_user.contest_admins.select(:contest_id))
+    render json: contests.order(id: :desc).as_json(only: [:slug, :name, :kind, :start_at, :end_at])
   end
 
   def show

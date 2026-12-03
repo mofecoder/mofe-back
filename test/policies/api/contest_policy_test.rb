@@ -55,13 +55,18 @@ class Api::ContestPolicyTest < ActiveSupport::TestCase
 
   # --- サイト管理者限定 ---
 
-  test "create?, tasks_index?, manage_index? and manage_admins? permit only site admins" do
-    %i[create? tasks_index? manage_index? manage_admins?].each do |query|
+  test "create?, tasks_index? and manage_admins? permit only site admins" do
+    %i[create? tasks_index? manage_admins?].each do |query|
       assert Api::ContestPolicy.new(@admin, @active_contest).public_send(query), query
       refute Api::ContestPolicy.new(contest_admin, @active_contest).public_send(query), query
       refute Api::ContestPolicy.new(@member, @active_contest).public_send(query), query
       refute Api::ContestPolicy.new(nil, @active_contest).public_send(query), query
     end
+  end
+
+  test "manage_index? permits every signed in user" do
+    assert Api::ContestPolicy.new(@member, @active_contest).manage_index?
+    refute Api::ContestPolicy.new(nil, @active_contest).manage_index?
   end
 
   # --- コンテスト管理者 ---

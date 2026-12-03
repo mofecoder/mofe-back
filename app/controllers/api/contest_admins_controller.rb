@@ -11,8 +11,7 @@ class Api::ContestAdminsController < Api::ApplicationController
       return
     end
 
-    # DB の照合順序で大文字小文字を区別せず一致する場合があるため、小文字で引き当てる
-    users = User.where(name: names).index_by { |user| user.name.downcase }
+    users = User.resolve_names(names)
     admin_user_ids = @contest.contest_admins.where(user_id: users.values.map(&:id)).pluck(:user_id).to_set
 
     added = []

@@ -125,44 +125,6 @@ class Api::UsersControllerTest < ActionDispatch::IntegrationTest
     assert_equal 'writer', @member.reload.role
   end
 
-  # --- generate_writer_request_code ---
-
-  test "generate_writer_request_code returns 401 when not authenticated" do
-    post generate_writer_request_code_api_user_url(id: @member.id)
-    assert_response :unauthorized
-  end
-
-  test "generate_writer_request_code returns 403 when a member targets another user" do
-    sign_in_as @member
-    post generate_writer_request_code_api_user_url(id: @writer.id)
-    assert_response :forbidden
-    assert_nil @writer.reload.writer_request_code
-  end
-
-  test "generate_writer_request_code succeeds for oneself" do
-    sign_in_as @member
-    post generate_writer_request_code_api_user_url(id: @member.id)
-    assert_response :no_content
-    assert @member.reload.writer_request_code.present?
-  end
-
-  test "generate_writer_request_code succeeds for an admin targeting another user" do
-    sign_in_as @admin
-    post generate_writer_request_code_api_user_url(id: @member.id)
-    assert_response :no_content
-    assert @member.reload.writer_request_code.present?
-  end
-
-  test "generate_writer_request_code returns 409 when a code already exists" do
-    @member.update!(writer_request_code: 'existing-code')
-
-    sign_in_as @member
-    post generate_writer_request_code_api_user_url(id: @member.id)
-    assert_response :conflict
-
-    assert_equal 'existing-code', @member.reload.writer_request_code
-  end
-
   # --- update_rating (POST: 開始 / GET: 進捗) ---
 
   test "update_rating returns 401 when not authenticated" do
