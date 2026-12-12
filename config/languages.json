@@ -143,7 +143,7 @@
       }
     ],
     "compile_command": "javac -J-XX:+UseSerialGC Main.java && jar cfe Main.jar Main *.class",
-    "run_command": "/opt/java/bin/java -Xss512m -XX:+UseSerialGC -jar Main.jar"
+    "run_command": "/opt/java/bin/java -Xms64m -Xmx{mem_max_mib}m -Xss512m -XX:+UseSerialGC -jar Main.jar"
   },
   {
     "key": "kotlin",
@@ -161,7 +161,7 @@
       }
     ],
     "compile_command": "/opt/kotlin/bin/kotlinc Main.kt -include-runtime -d Main.jar",
-    "run_command": "/opt/java/bin/java -Xss512m -XX:+UseSerialGC -jar Main.jar"
+    "run_command": "/opt/java/bin/java -Xms64m -Xmx{mem_max_mib}m -Xss512m -XX:+UseSerialGC -jar Main.jar"
   },
   {
     "key": "go",
@@ -273,7 +273,7 @@
     "libraries": "ac-library-js 0.1.1, data-structure-typed 2.6.4, immutable 5.2.1, lodash 4.18.1, mathjs 15.3.0, tstl 3.0.0",
     "aliases": [],
     "compile_command": null,
-    "run_command": "/opt/node/bin/node --stack-size=262144 Main.js"
+    "run_command": "/opt/node/bin/node --max-old-space-size={mem_max_mib} --stack-size=262144 Main.js"
   },
   {
     "key": "typescript",
@@ -283,7 +283,7 @@
     "libraries": "ac-library-js 0.1.1, data-structure-typed 2.6.4, immutable 5.2.1, lodash 4.18.1, mathjs 15.3.0, tstl 3.0.0, @types/node 26.6.11, @types/lodash 4.17.28",
     "aliases": [],
     "compile_command": "/opt/node/bin/node /node_modules/typescript/bin/tsc Main.ts --target esnext --module nodenext --moduleResolution nodenext --noEmitOnError --types node",
-    "run_command": "/opt/node/bin/node --stack-size=262144 Main.js"
+    "run_command": "/opt/node/bin/node --max-old-space-size={mem_max_mib} --stack-size=262144 Main.js"
   },
   {
     "key": "nim",
