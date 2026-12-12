@@ -1,0 +1,5 @@
+ja:
+  activerecord:
+    attributes:
+      problem:
+        execution_memory_limit: メモリ制限
