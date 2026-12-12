@@ -27,7 +27,7 @@ Access to http://localhost:4000
 
 旧ジャッジに配送される言語では、1024 MB 以外の問題の提出と再ジャッジを 422 で拒否する。`details.legacy_submission_count` に対象件数を文字列の配列で返し、一括再ジャッジでは全件の結果をそのまま維持する。1024 MB の問題には、旧言語の `WJ`・`WR`・`CP`・`WIP` の提出が残っている間は別の値を設定できない。
 
-開発環境で設定を変更できるようにするには `MOFE_PROBLEM_MEMORY_LIMIT_EDITABLE=true docker compose up -d app` を実行する。編集の可否は `GET /api/problems/settings` の `execution_memory_limit_editable` に反映される。
+開発環境で設定を変更できるようにするには `MOFE_JUDGE_LANGUAGES=both MOFE_PROBLEM_MEMORY_LIMIT_EDITABLE=true docker compose up -d app` を実行する。言語モードが `old` の場合は編集が無効になる。編集の可否は `GET /api/problems/settings` の `execution_memory_limit_editable` に反映される。
 
 ### 開発 DB のスキーマをジャッジ側へ渡す
 

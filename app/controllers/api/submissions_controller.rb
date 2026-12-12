@@ -466,7 +466,7 @@ class Api::SubmissionsController < Api::ApplicationController
   end
 
   # ソースをアップロードして保存する。同じユーザーの同時リクエストですり抜けないよう、
-  # 問題とユーザーの順に行をロックし、メモリ制限の変更や同じユーザーの提出と直列にする。
+  # 問題を共有ロックして設定変更を待ち、ユーザーを排他ロックして同じユーザーの提出を直列にする。
   # @param [Problem] problem
   # @param [Boolean] debug デバッグ提出（judge の worker が各テストケースの出力を保存する）
   # @param [Boolean] tle_knockout TLE ノックアウトを希望するか（問題で使えなければ黙って無効にする）
@@ -488,7 +488,7 @@ class Api::SubmissionsController < Api::ApplicationController
 
     limit = nil
     begin
-      problem.with_lock do
+      problem.with_lock('FOR SHARE') do
         check_submission_memory_limit!(problem, submission.lang)
         current_user.with_lock do
           limit = check_submit_limit(problem)

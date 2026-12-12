@@ -14,7 +14,7 @@ module ProblemMemoryLimit
   end
 
   def self.editable?
-    Rails.application.config.x.problem_memory_limit_editable
+    Rails.application.config.x.problem_memory_limit_editable && Language.mode != 'old'
   end
 
   def self.legacy_unsupported?(problem, lang)

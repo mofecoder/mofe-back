@@ -160,7 +160,7 @@ class Api::ContestsController < Api::ApplicationController
 
     submission_ids = submissions.map(&:id)
     ActiveRecord::Base.transaction do
-      problems = Problem.where(id: submissions.map(&:problem_id)).order(:id).lock.index_by(&:id)
+      problems = Problem.where(id: submissions.map(&:problem_id)).order(:id).lock('FOR SHARE').index_by(&:id)
       if submissions.any? { |submission| problems[submission.problem_id]&.contest_id != contest.id }
         render_api_error('このコンテストの提出ではないものが含まれています。', status: :forbidden)
         next
