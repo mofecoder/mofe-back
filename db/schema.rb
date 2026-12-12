@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_000700) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_12_000000) do
   create_table "__diesel_schema_migrations", primary_key: "version", id: { type: :string, limit: 50 }, charset: "utf8mb3", force: :cascade do |t|
     t.timestamp "run_on", default: -> { "CURRENT_TIMESTAMP" }, null: false
   end
@@ -201,6 +201,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_000700) do
     t.string "judge_type", default: "batch", null: false
     t.string "interactor_path"
     t.text "editorial"
+    t.integer "execution_memory_limit", default: 1024, null: false
     t.index ["contest_id"], name: "index_problems_on_contest_id"
     t.index ["slug"], name: "index_problems_on_slug", unique: true
     t.index ["writer_user_id"], name: "index_problems_on_writer_user_id"
