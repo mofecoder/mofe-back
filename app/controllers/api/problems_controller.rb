@@ -1,5 +1,12 @@
 class Api::ProblemsController < Api::ApplicationController
+  include ProblemParameters
+
   before_action :authenticate_user!
+
+  def settings
+    authorize [:api, Problem], :index?
+    render json: { execution_memory_limit_editable: ProblemMemoryLimit.editable? }
+  end
 
   # GET /problems
   def index
@@ -48,7 +55,7 @@ class Api::ProblemsController < Api::ApplicationController
     problem = Problem.find(params[:id])
     authorize [:api, problem]
 
-    if problem.update(problem_edit_params)
+    if problem.with_lock { problem.update(problem_edit_params) }
       render json: problem, serializer: ProblemDetailSerializer
     else
       render_validation_error(problem, status: :unprocessable_entity)
@@ -127,17 +134,13 @@ class Api::ProblemsController < Api::ApplicationController
 
   private
 
-  # Only allow a trusted parameter "white list" through.
   def problem_edit_params
-    params.require(:problem)
-          .permit(:name, :difficulty, :execution_time_limit, :statement,
-                  :constraints, :partial_scores, :input_format, :output_format,
-                  :submission_limit_1, :submission_limit_2, :tle_knockout, :judge_type, :editorial)
+    permit_problem_parameters(
+      params.require(:problem), :submission_limit_1, :submission_limit_2, :tle_knockout, :judge_type, :editorial
+    )
   end
 
   def problem_params
-    params.require(:problem).permit(
-      :name, :difficulty, :statement, :constraints, :partial_scores, :input_format, :output_format, :execution_time_limit
-    )
+    permit_problem_parameters(params.require(:problem))
   end
 end

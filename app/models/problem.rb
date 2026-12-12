@@ -16,6 +16,8 @@ class Problem < ApplicationRecord
   validates :submission_limit_2, presence: true, numericality: { only_integer: true, greater_than: 0 }
   validates :judge_type, inclusion: { in: JUDGE_TYPES }
   validates :editorial, length: { maximum: Limits::MAX_EDITORIAL_CHARS }
+  validate :validate_execution_memory_limit
+  validate :validate_execution_memory_limit_change, if: :will_save_change_to_execution_memory_limit?
 
   attribute :uuid, default: -> { SecureRandom.uuid }
   attribute :checker_path, default: 'checker_sources/wcmp.cpp'
@@ -88,6 +90,35 @@ class Problem < ApplicationRecord
   end
 
   private
+
+  def validate_execution_memory_limit
+    # integer 型に変換する前の値を確認し、小数や不正な文字列の切り捨てを防ぐ。
+    raw = execution_memory_limit_before_type_cast
+    integer_input = raw.is_a?(Integer) || (raw.is_a?(String) && raw.match?(/\A[0-9]+\z/))
+    min = Limits::MIN_MEMORY_LIMIT_MB
+    max = Limits::MAX_MEMORY_LIMIT_MB
+    step = Limits::MEMORY_LIMIT_STEP_MB
+    if integer_input && execution_memory_limit.between?(min, max) && (execution_memory_limit % step).zero?
+      return
+    end
+
+    errors.add(:execution_memory_limit, "は #{min}〜#{max} MB の範囲で、#{step} MB 刻みの整数を指定してください。")
+  end
+
+  def validate_execution_memory_limit_change
+    return if errors.include?(:execution_memory_limit)
+    return if new_record? && execution_memory_limit == ProblemMemoryLimit::DEFAULT_MB
+
+    if !ProblemMemoryLimit.editable?
+      errors.add(:execution_memory_limit, 'の変更は現在無効です。')
+    elsif persisted? && execution_memory_limit_in_database == ProblemMemoryLimit::DEFAULT_MB &&
+          execution_memory_limit != ProblemMemoryLimit::DEFAULT_MB
+      count = submissions.where(status: Submission::JUDGING_STATUSES, lang: Language.legacy_keys).count
+      if count.positive?
+        errors.add(:execution_memory_limit, "は旧言語の提出 #{count} 件のジャッジが終わるまで変更できません。")
+      end
+    end
+  end
 
   def add_default_testcase_sets
     self.testcase_sets.create(

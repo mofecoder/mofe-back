@@ -1,5 +1,5 @@
 class ProblemDetailSerializer < UnsetProblemSerializer
-  attributes :contest, :slug, :execution_time_limit, :statement,
+  attributes :contest, :slug, :execution_time_limit, :execution_memory_limit, :statement,
              :submission_limit_1, :submission_limit_2,
              :constraints, :partial_scores,
              :input_format, :output_format, :checker_path, :samples, :testers,

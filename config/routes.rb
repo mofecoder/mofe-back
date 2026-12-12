@@ -66,6 +66,7 @@ Rails.application.routes.draw do
       post 'rejudge'
     end
     resources :problems, except: [:destroy] do
+      get :settings, on: :collection
       resources :testcases, only: [:index, :show, :create, :destroy, :update] do
         collection do
           post 'upload'

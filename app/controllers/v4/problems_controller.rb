@@ -1,4 +1,6 @@
 class V4::ProblemsController < V4::ApplicationController
+  include ProblemParameters
+
   before_action :set_problem, only: %i[show update destroy]
 
   def index
@@ -26,7 +28,7 @@ class V4::ProblemsController < V4::ApplicationController
   def update
     authorize @problem
 
-    if @problem.update(problem_params)
+    if @problem.with_lock { @problem.update(problem_params) }
       render json: ProblemBlueprint.render(@problem, view: :problem_detail)
     else
       render_validation_error(@problem, status: :unprocessable_content)
@@ -55,11 +57,7 @@ class V4::ProblemsController < V4::ApplicationController
   end
 
   def problem_params
-    params.except(
-      problem: [
-        :name, :difficulty, :statement, :constraints, :partial_scores,
-        :input_format, :output_format, :execution_time_limit
-      ]
-    )
+    attributes = params.key?(:problem) ? params.require(:problem) : params
+    permit_problem_parameters(attributes)
   end
 end

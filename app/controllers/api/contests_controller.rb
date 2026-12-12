@@ -158,27 +158,40 @@ class Api::ContestsController < Api::ApplicationController
       end
     end
 
-    # 旧ジャッジは判定方式を知らないので、インタラクティブ問題への旧ジャッジの言語の提出はリジャッジさせない。
-    # 一部だけ黙って飛ばすと分かりにくいので、1 件でも含まれていれば全体を断る
-    if submissions.any? { |submission| submission.problem.interactive? && Language.legacy?(submission.lang) }
-      render_api_error('旧ジャッジの言語の提出はインタラクティブ問題としてリジャッジできません。', status: :unprocessable_content)
-      return
-    end
-
-    if submissions.any? { |submission| submission.problem.interactive? && !submission.problem.interactor? }
-      render_api_error('interactor が設定されていない問題の提出はリジャッジできません。', status: :unprocessable_content)
-      return
-    end
-
     submission_ids = submissions.map(&:id)
     ActiveRecord::Base.transaction do
-      TestcaseResult.where(submission_id: submission_ids).delete_all
+      problems = Problem.where(id: submissions.map(&:problem_id)).order(:id).lock.index_by(&:id)
+      if submissions.any? { |submission| problems[submission.problem_id]&.contest_id != contest.id }
+        render_api_error('このコンテストの提出ではないものが含まれています。', status: :forbidden)
+        next
+      end
+
+      count = submissions.count do |submission|
+        ProblemMemoryLimit.legacy_unsupported?(problems.fetch(submission.problem_id), submission.lang)
+      end
+      if count.positive?
+        raise ProblemMemoryLimit::UnsupportedLegacySubmissions.new(
+          count, "旧言語の対象が #{count} 件あるため、再ジャッジは 1 件も開始していません"
+        )
+      end
+
+      if submissions.any? { |submission| problems.fetch(submission.problem_id).interactive? && Language.legacy?(submission.lang) }
+        render_api_error('旧ジャッジの言語の提出はインタラクティブ問題としてリジャッジできません。', status: :unprocessable_content)
+        next
+      end
+
+      if problems.values.any? { |problem| problem.interactive? && !problem.interactor? }
+        render_api_error('interactor が設定されていない問題の提出はリジャッジできません。', status: :unprocessable_content)
+        next
+      end
+
       Submission.where(id: submission_ids).update_all(
         status: 'WR', point: nil, compile_error: nil, execution_memory: nil, execution_time: nil,
         # ジャッジ中の worker のトークンを無効にし、以後の書き込みを 0 行にする
         judge_token: nil, lease_until: nil, judge_attempts: 0,
         updated_at: Time.current
       )
+      TestcaseResult.where(submission_id: submission_ids).delete_all
     end
   end
 

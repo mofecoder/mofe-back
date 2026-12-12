@@ -146,10 +146,10 @@ components:
           type: string
         output_format:
           type: string
-        time_limit:
+        execution_time_limit:
           type: integer
-        memory_limit:
-          type: integer
+        execution_memory_limit:
+          $ref: '#/components/schemas/ExecutionMemoryLimit'
         difficulty:
           type: string
         position:
@@ -158,6 +158,22 @@ components:
           type: integer
         submission_limit_2:
           type: integer
+    ExecutionMemoryLimit:
+      type: integer
+      minimum: 512
+      maximum: 3072
+      multipleOf: 128
+      description: 問題のメモリ制限 (MB)。作成時に省略すると 1024、更新時に省略すると保存済みの設定を維持する。
+      example: 1024
+    ProblemWriteRequest:
+      type: object
+      required: [problem]
+      properties:
+        problem:
+          type: object
+          properties:
+            execution_memory_limit:
+              $ref: '#/components/schemas/ExecutionMemoryLimit'
     Submission:
       type: object
       properties:
@@ -243,6 +259,29 @@ components:
                     enum: [capture, upload, null]
                     description: 保存できなかった理由
   responses:
+    SubmissionRejected:
+      description: 提出または再ジャッジを受け付けられない
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error]
+            properties:
+              error:
+                type: string
+              details:
+                type: object
+                properties:
+                  execution_memory_limit:
+                    type: array
+                    items:
+                      type: string
+                  legacy_submission_count:
+                    description: メモリ制限が理由の場合の非対応の旧言語提出件数
+                    type: array
+                    items:
+                      type: string
+                    example: ['2']
     Unauthorized:
       description: Unauthorized
       content:
@@ -1101,6 +1140,38 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+        '422':
+          $ref: '#/components/responses/SubmissionRejected'
+
+  /contests/{slug}/rejudge:
+    parameters:
+      - name: slug
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      summary: 選択した提出を再ジャッジする
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [submission_ids]
+              properties:
+                submission_ids:
+                  type: array
+                  items:
+                    type: integer
+      responses:
+        '204':
+          description: 再ジャッジを受け付けた
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/SubmissionRejected'
+
   /contests/{slug}/tasks/{task_slug}/remove_from_contest:
     parameters:
       - name: slug
@@ -1425,13 +1496,33 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              # TODO: Define problem creation schema
+              $ref: '#/components/schemas/ProblemWriteRequest'
       responses:
         '201':
           description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '422':
+          description: 問題の入力値が不正
+
+  /problems/settings:
+    get:
+      summary: 問題設定の編集可否を取得する
+      responses:
+        '200':
+          description: ログイン中のユーザー向けの問題設定
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [execution_memory_limit_editable]
+                properties:
+                  execution_memory_limit_editable:
+                    type: boolean
 
   /problems/{id}:
     parameters:
@@ -1470,15 +1561,20 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              # TODO: Define problem update schema
+              $ref: '#/components/schemas/ProblemWriteRequest'
       responses:
         '200':
           description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '422':
+          description: 問題の入力値が不正
 
   /problems/{id}/testcases:
     parameters:

@@ -12,7 +12,7 @@ class ProblemPolicy < ApplicationPolicy
 
   def show?
     user.admin? ||
-      record.contest.admin?(user) ||
+      record.contest&.admin?(user) ||
       user == record.writer_user ||
       record.tester?(user)
   end
@@ -23,7 +23,7 @@ class ProblemPolicy < ApplicationPolicy
 
   def update?
     user.admin? ||
-      record.contest.admin?(user) ||
+      record.contest&.admin?(user) ||
       user == record.writer_user
   end
 

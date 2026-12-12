@@ -27,7 +27,7 @@ class ProblemBlueprint < Blueprinter::Base
 
   view :problem_detail do
     include_view :unset_problem
-    fields :slug, :execution_time_limit,
+    fields :slug, :execution_time_limit, :execution_memory_limit,
            :submission_limit_1, :submission_limit_2,
            :statement, :constraints, :partial_scores,
            :input_format, :output_format, :checker_path, :samples,

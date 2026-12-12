@@ -66,7 +66,7 @@ class Language
 
       current = languages.map do |l|
         group = group_of(l['key'])
-        l.merge(
+        l.except('run_env').merge(
           'legacy' => false, 'active' => l['active'] && mode != 'old',
           'group' => group&.fetch(:key), 'group_name' => group&.fetch(:name),
         ).freeze
@@ -111,6 +111,10 @@ class Language
     # 旧ジャッジがジャッジする言語の項目か（old と both のときだけある）
     def legacy?(lang)
       all.any? { |l| l['legacy'] && l['key'] == lang }
+    end
+
+    def legacy_keys
+      all.filter_map { |language| language['key'] if language['legacy'] }
     end
   end
 end
