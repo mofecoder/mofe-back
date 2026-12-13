@@ -108,6 +108,7 @@ Rails.application.routes.draw do
     end
     resources :contests, param: :slug, only: [] do
       resources :editorials, only: :index
+      resources :standings_bans, only: %i[index create destroy]
     end
     resources :submissions, only: [] do
       member do

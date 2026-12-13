@@ -127,4 +127,46 @@ class Standings::BuilderTest < ActiveSupport::TestCase
     assert_equal 100, row[:result][:score]
     assert_nil row[:problems].first[:frozen_count]
   end
+
+  def ban(user)
+    @contest.standings_bans.create!(user: user, created_by: users(:admin_user))
+  end
+
+  test "a ban removes the individual from statistics and promotes the next AC" do
+    other = User.create!(name: 'second', email: 'second@example.com', password: 'password',
+                         provider: 'email', uid: 'second@example.com', role: 'member')
+    register(@member)
+    register(other)
+    submissions(:writer_submission).update_columns(user_id: other.id, status: 'AC', point: 100,
+                                                    created_at: submissions(:member_submission).created_at + 1.minute)
+    assert_equal @member.name, build[:problems].first.dig(:first_accept, :user, :name)
+
+    ban(@member)
+    data = build
+    assert_equal [other.name], data[:standings].map { |row| row[:user][:name] }
+    assert_equal 1, data[:standings].first[:rank]
+    problem = data[:problems].first
+    assert_equal other.name, problem.dig(:first_accept, :user, :name)
+    assert_equal 1, problem[:solved]
+    assert_equal 1, problem[:tried]
+  end
+
+  test "a team loses banned members and their submissions in both views" do
+    team = @contest.team_registrations.create!(name: 'team')
+    [@member, @writer].each { |user| team.team_registration_users.create!(user: user) }
+    @contest.update_columns(end_at: 1.hour.from_now, freeze_minutes: 90)
+    assert_equal 1, build(view: :frozen)[:standings].first[:problems].first[:frozen_count]
+
+    ban(@member)
+    row = build(team_only: true)[:standings].sole
+    assert_equal [@writer.name], row[:user][:team_member]
+    assert_equal 0, row[:result][:score]
+    assert_nil build[:problems].first[:first_accept]
+    assert_equal 0, build[:problems].first[:tried]
+    assert_empty build(view: :frozen)[:standings].sole[:problems].first
+
+    ban(@writer)
+    assert_empty build[:standings]
+    assert_empty build(view: :frozen)[:standings]
+  end
 end
