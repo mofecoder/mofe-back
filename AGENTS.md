@@ -203,6 +203,12 @@ v4 コントローラで使う。blueprint は `app/blueprints/` に置く。
 
 `config/initializers/cors.rb` の Rack::Cors で処理する (プリフライトも Rack::Cors が応答する)。許可する origin は `https://mofecoder.com` で、フロントの開発サーバー `http://localhost:8000` は development 環境だけで許可する。テストは `test/integration/cors_test.rb`。
 
+### 順位表の BAN
+
+`Contest#admin?` を満たす管理者だけが `/v4/contests/:contest_slug/standings_bans` で一覧取得 (GET)、参加者の除外 (POST、`user_name`)、解除 (DELETE、末尾に `/:id`) を行える。参加登録の確認には、管理者を自動的に含めない `Contest#participant?` を使う。解除時は同じ参加者を再度 BAN できるよう物理削除する。
+
+`Standings::Builder` は凍結の有無にかかわらず、個人の行・該当チームメンバー・全員除外されたチームを集計前に除く。最初の AC・正解者数・挑戦者数・凍結中の提出数にも含めない。提出・質問・参加登録の権限には影響しない。
+
 ### 順位表の凍結
 
 `contests.freeze_minutes` と `contests.unfreeze_at` (`Contest#frozen?` / `#results_public?`)。`Standings::Builder` の `view: :frozen` は凍結の開始より後の提出を結果に入れず、`frozen_count` だけを返す。`Standings::Cache` は view ごとにキーを分ける。凍結中は `results_public?` が false になり、他人の提出・提出のソースの公開 (`Api::ContestPolicy`、`Api::SubmissionPolicy`、`SubmissionPolicy`) が止まる。解説 (`Api::ContestPolicy#show_editorial?`、`EditorialPolicy`) は凍結に関係なく終了後に公開する。出題者・テスター・管理者は `Api::ContestPolicy#see_unfrozen_standings?` で凍結されていない順位表を見られる。

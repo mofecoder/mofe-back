@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_12_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_13_000000) do
   create_table "__diesel_schema_migrations", primary_key: "version", id: { type: :string, limit: 50 }, charset: "utf8mb3", force: :cascade do |t|
     t.timestamp "run_on", default: -> { "CURRENT_TIMESTAMP" }, null: false
   end
@@ -229,6 +229,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_000000) do
     t.index ["key_hash"], name: "index_solid_cache_entries_on_key_hash", unique: true
   end
 
+  create_table "standings_bans", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
+    t.bigint "contest_id", null: false
+    t.bigint "user_id", null: false
+    t.bigint "created_by_id", null: false
+    t.datetime "deleted_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["contest_id", "user_id"], name: "index_standings_bans_on_contest_id_and_user_id", unique: true
+    t.index ["created_by_id"], name: "index_standings_bans_on_created_by_id"
+    t.index ["user_id"], name: "index_standings_bans_on_user_id"
+  end
+
   create_table "submissions", charset: "utf8mb3", force: :cascade do |t|
     t.integer "user_id", null: false
     t.bigint "problem_id", null: false
@@ -395,6 +407,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_000000) do
   add_foreign_key "contest_applications", "users", column: "reviewer_id"
   add_foreign_key "problems", "contests"
   add_foreign_key "problems", "users", column: "writer_user_id"
+  add_foreign_key "standings_bans", "contests"
+  add_foreign_key "standings_bans", "users"
+  add_foreign_key "standings_bans", "users", column: "created_by_id"
   add_foreign_key "submissions", "problems"
   add_foreign_key "team_registration_users", "team_registrations"
   add_foreign_key "team_registration_users", "users"

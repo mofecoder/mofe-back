@@ -2,8 +2,8 @@
 
 # 順位表の集計 (Standings::Builder) のキャッシュ。
 #
-# キーに「提出と参加登録の指紋 (件数と最終更新時刻)」を入れるので、提出が増える・ジャッジの結果が変わる・
-# 参加登録が変わると別のキーになり、古い結果は読まれない。
+# キーに「提出・参加登録・順位表の BAN の指紋 (件数と最終更新時刻)」を入れるので、提出が増える・ジャッジの結果が変わる・
+# 参加登録や BAN の状態が変わると別のキーになり、古い結果は読まれない。
 # 指紋に入らないもの (配点やテスターの変更、ユーザー名・レーティングの変更) は、有効期限 (EXPIRES_IN) で反映する。
 #
 # ジャッジの worker は status を変えるときに submissions.updated_at も更新する。
@@ -30,11 +30,11 @@ module Standings
       end
     end
 
-    # 提出・参加登録の件数と最終更新時刻を 1 本の SQL で取る
+    # 提出・参加登録・順位表の BAN の件数と最終更新時刻を 1 本の SQL で取る
     # @return [String]
     def fingerprint(contest)
       sql = ActiveRecord::Base.sanitize_sql_array([<<~SQL.squish, { cid: contest.id }])
-        SELECT s.c, s.m, s.p, s.j, r.c, r.m, t.c, t.m, tu.c, tu.m
+        SELECT s.c, s.m, s.p, s.j, r.c, r.m, t.c, t.m, tu.c, tu.m, b.c, b.m, b.last_id
         FROM (SELECT COUNT(*) c, MAX(updated_at) m, COALESCE(SUM(point), 0) p, COUNT(judge_token) j
                 FROM submissions
                WHERE deleted_at IS NULL
@@ -45,7 +45,9 @@ module Standings
                WHERE contest_id = :cid AND deleted_at IS NULL) t,
              (SELECT COUNT(*) c, MAX(u.updated_at) m FROM team_registration_users u
                 JOIN team_registrations tr ON tr.id = u.team_registration_id
-               WHERE tr.contest_id = :cid AND tr.deleted_at IS NULL AND u.deleted_at IS NULL) tu
+               WHERE tr.contest_id = :cid AND tr.deleted_at IS NULL AND u.deleted_at IS NULL) tu,
+             (SELECT COUNT(*) c, MAX(updated_at) m, MAX(id) last_id FROM standings_bans
+               WHERE contest_id = :cid AND deleted_at IS NULL) b
       SQL
       row = ActiveRecord::Base.connection.select_rows(sql).first
       row.map { |v| v.respond_to?(:strftime) ? v.strftime('%s%6N') : v.to_s }.join('-')

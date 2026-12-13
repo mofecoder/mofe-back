@@ -78,6 +78,7 @@ module Standings
 
     # @return [Array] [regs, team_table, user_to_reg]
     def load_registrations
+      banned = @contest.standings_bans.pluck(:user_id).to_set
       regs = {}
       team_table = {}
       user_to_reg = {}
@@ -92,6 +93,8 @@ module Standings
       reg = [] if @team_only
 
       reg.each do |registration|
+        next if banned.include?(registration.user_id)
+
         regs[registration.id] = []
         team_table[registration.id] = registration.user.slice(:name, :atcoder_id, :atcoder_rating).symbolize_keys
         team_table[registration.id][:team_member] = nil
@@ -99,15 +102,18 @@ module Standings
         user_to_reg[registration.user.id] = registration.id
       end
       team_reg.each do |registration|
+        members = registration.team_registration_users.reject { |member| banned.include?(member.user_id) }
+        next if members.empty?
+
         regs[-registration.id] = []
         team_table[-registration.id] = {
           name: registration.name,
           atcoder_id: nil,
           atcoder_rating: -1,
-          team_member: registration.team_registration_users.map(&:user).map(&:name),
+          team_member: members.map { |member| member.user.name },
           open: registration.open_registration
         }
-        registration.team_registration_users.each do |reg_u|
+        members.each do |reg_u|
           user_to_reg[reg_u.user_id] = -registration.id
         end
       end

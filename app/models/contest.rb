@@ -4,6 +4,7 @@ class Contest < ApplicationRecord
 
   has_many :problems, -> { order('char_length(`position`)').order(:position) }, dependent: :restrict_with_error
   has_many :clarifications, dependent: :destroy
+  has_many :standings_bans, dependent: :destroy
   has_many :registrations, dependent: :destroy
   has_many :team_registrations, dependent: :destroy
   has_many :contest_admins, dependent: :destroy
@@ -21,12 +22,13 @@ class Contest < ApplicationRecord
 
   # @param [User] user
   def registered?(user)
-    user.present? && (
-      user.contest_admin?(self.id) ||
-        self.registrations.exists?(user_id: user.id) ||
-        self.team_registrations.eager_load(:team_registration_users)
-               .exists?(team_registration_users: { user_id: user.id })
-    )
+    user.present? && (user.contest_admin?(id) || participant?(user))
+  end
+
+  # 管理権限によるみなし登録を含めず、実際の参加登録だけを調べる。
+  def participant?(user)
+    registrations.exists?(user_id: user.id) ||
+      team_registrations.joins(:team_registration_users).exists?(team_registration_users: { user_id: user.id })
   end
 
   # ユーザが登録済みのチーム登録（未所属なら nil）
